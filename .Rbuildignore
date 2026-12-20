@@ -25,3 +25,9 @@
 ^pkgdown$
 ^Rplots\.pdf$
 ^\.gitattributes$
+^presentation$
+^scratch$
+^release_artifacts$
+^test_table\.docx$
+^test_table\.md$
+^CRAN-SUBMISSION$

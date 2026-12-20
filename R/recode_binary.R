@@ -25,6 +25,7 @@
 #'
 #' @export
 recode_binary <- function(x, yes, no = NULL) {
+  x <- .strip_labelled(x)
   out <- rep(NA_real_, length(x))
   out[x %in% yes] <- 1
 

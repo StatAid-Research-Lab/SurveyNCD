@@ -8,7 +8,8 @@ who_anthro_score(
   x,
   indicator = c("stunting", "wasting", "underweight"),
   scaled_by_100 = TRUE,
-  remove_implausible = TRUE
+  remove_implausible = TRUE,
+  flag = NULL
 )
 }
 \arguments{
@@ -30,6 +31,10 @@ WHO flags are:
 \item Wasting (WHZ): < -5.0 or > 5.0
 \item Underweight (WAZ): < -6.0 or > 5.0
 }}
+
+\item{flag}{Optional numeric/integer flag vector (such as MICS \code{HAZFLAG},
+\code{WHZFLAG}, \code{WAZFLAG} where non-zero indicates a flagged measurement). Values
+where \code{flag != 0} are set to \code{NA}.}
 }
 \value{
 A factor vector of WHO categories (Severe, Moderate, Normal) with the
@@ -45,8 +50,8 @@ biologically implausible flagging rules, and categorizes them into WHO severity 
 raw <- c(-310, -254, 50, 9999)
 who_anthro_score(raw, indicator = "stunting")
 
-# Already on standard z-score scale
-who_anthro_score(c(-3.1, -2.5, 0.5), indicator = "wasting",
+# Already on standard z-score scale (e.g. MICS HAZ2 / WHZ2 / WAZ2)
+who_anthro_score(c(-3.1, -2.5, 0.5, 99.99), indicator = "wasting",
                  scaled_by_100 = FALSE)
 
 }

@@ -1,0 +1,551 @@
+---
+title: "SurveyNCD: Design-Based Multimorbidity, Health Inequality, and Concentration Index Inference in R"
+date: "2026-12-14"
+abstract: >
+  Large-scale population health surveys such as WHO STEPS, DHS, MICS, and
+  NHANES gather self-reported chronic conditions, socioeconomic rankings, and
+  child anthropometry under stratified multi-stage cluster designs. Analysts
+  relying on ad-hoc scripts often misclassify unknown responses, omit
+  complex-design variance components, or use concentration-index estimators
+  that ignore survey strata, sampling uncertainty in ranks and means, and
+  ordering instability under tied socioeconomic scores. SurveyNCD is an R
+  package integrating harmonized indicator recoding, comorbidity pattern
+  analysis with log-scale excess co-occurrence tests, Manski non-response
+  bounds, WHO direct age standardization, predictive margins with adjusted
+  prevalence differences and ratios, NCHS reliability auditing, and WHO/CIAF
+  child growth scoring onto the survey package backend. It further introduces
+  exact tie-invariant Deville influence-function linearization for bivariate
+  concentration indices, correlated domain contrasts, and joint
+  Taylor-linearized Wagstaff--van Doorslaer--Watanabe factor decomposition.
+  Direct microdata replication against official NIPORT/ICF BDHS 2022 and
+  BBS/UNICEF MICS7 2025 reports, empirical evaluation on U.S. NHANES
+  2017--2018 (n = 5,569), cross-package parity against convey and rineq, and
+  500--1,000-replicate Rao--Wu bootstrap and Monte Carlo simulations confirm
+  near-exact point accuracy, calibrated standard errors, and nominal coverage.
+draft: true
+author:
+  - name: Sujon Mia
+    affiliation: StatAid Research Lab & Department of Statistics, Jagannath University
+    address:
+      - Dhaka 1100, Bangladesh
+    orcid: 0009-0001-1032-2818
+    email: sujonsgc@gmail.com
+type: package
+output:
+  rjtools::rjournal_pdf_article:
+    toc: no
+  rjtools::rjournal_web_article:
+    self_contained: yes
+    toc: no
+bibliography: mia.bib
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = FALSE,
+  warning = FALSE,
+  message = FALSE,
+  fig.align = "center",
+  out.width = "100%"
+)
+library(SurveyNCD)
+library(survey)
+library(ggplot2)
+library(knitr)
+library(kableExtra)
+
+rj_table <- function(df, caption, align = NULL, font_size = 8, scale_down = FALSE) {
+  fmt <- if (knitr::is_latex_output()) "latex" else "html"
+  if (knitr::is_latex_output()) {
+    caption <- gsub("_", "\\_", caption, fixed = TRUE)
+  }
+  tb <- knitr::kable(
+    df,
+    format = fmt,
+    booktabs = TRUE,
+    caption = caption,
+    align = align
+  )
+  if (knitr::is_latex_output()) {
+    opts <- c("hold_position")
+    if (isTRUE(scale_down)) opts <- c(opts, "scale_down")
+    tb <- kableExtra::kable_styling(tb, latex_options = opts, font_size = font_size)
+  } else {
+    tb <- kableExtra::kable_styling(
+      tb,
+      bootstrap_options = c("striped", "condensed"),
+      full_width = FALSE
+    )
+  }
+  tb
+}
+```
+
+# Introduction
+
+Population-based surveillance programs---including the World Health Organization (WHO) STEPwise approach to noncommunicable disease (NCD) surveillance [STEPS; @riley2016], the Demographic and Health Surveys [DHS; @corsi2012], the Multiple Indicator Cluster Surveys [MICS; @khan2019], and the U.S. Centers for Disease Control and Prevention National Health and Nutrition Examination Survey [NHANES; @cdc_nhanes2017]---collect self-reported chronic disease histories, socioeconomic status (SES) indicators, and child anthropometry via complex multi-stage stratified cluster samples. As multimorbidity has emerged as a primary burden across high-, middle-, and low-income settings [@barnett2012; @afshar2015], applied analysts routinely transform raw household questionnaires into prevalence estimates, co-occurrence ratios, age-standardized rates, and socioeconomic inequality metrics.
+
+In practice, however, building a statistically valid workflow in R requires bridging several disconnected ecosystems while avoiding subtle methodological traps:
+
+1. **Non-standard response coding and ad-hoc exclusion.** Questionnaire items encode conditions using heterogeneous conventions such as numeric `1`/`2`/`9` (STEPS and DHS), `1`/`2`/`3`/`9` with an explicit borderline category (NHANES), or localized character labels (`"Yes"`, `"No"`, `"DK"`). Naive dichotomization (`x == 1`) silently folds `"Don't know"` or refused items into the non-diseased denominator, depressing prevalence estimates and hiding partial-identification uncertainty [@fortin2012; @manski1990].
+2. **Siloed clinical-coding versus survey-design software.** Established multimorbidity packages such as \CRANpkg{comorbidity} [@gasparini2018] and \CRANpkg{multimorbidity} [@bensken2023] map clinical ICD-9/10 diagnostic codes from electronic health records rather than household interview responses and do not propagate primary sampling units (PSUs), strata, or survey weights from \CRANpkg{survey} [@lumley2004; @lumley2010] or its tidy wrapper \CRANpkg{srvyr} [@srvyr]. Conversely, recent surveillance tools such as \CRANpkg{stepssurvey} [@stepssurvey] target WHO STEPS modules exclusively and omit multimorbidity indices, sensitivity bounds, direct age standardization, and bivariate health-inequality indices, while small-area estimation packages such as \CRANpkg{sae} [@sae] and \CRANpkg{SUMMER} [@SUMMER] focus on hierarchical spatial smoothing rather than respondent-level NCD harmonization and concentration indices.
+3. **Incomplete complex-survey variance and tie-order bugs in bivariate concentration indices.** Within R's health-inequality ecosystem, \CRANpkg{rineq} [@rineq] estimates health concentration indices through convenient weighted linear regression without propagating strata, clustering, or sampling uncertainty in the population mean and cumulative-weight rank by default, and its default weighting function `rank_wt` assigns strictly increasing fractional ranks across tied socioeconomic observations in input row order. Meanwhile, \CRANpkg{convey} [@convey] implements exact linearization for univariate poverty and Gini measures under complex survey designs, but does not estimate bivariate concentration indices or multivariable index decompositions.
+
+\CRANpkg{SurveyNCD} (version 0.4.0, expanding substantially beyond CRAN release v0.2.0) addresses these gaps in a unified, modular workflow anchored directly to \CRANpkg{survey}. Rather than reimplementing survey design variance engines, the package delegates all design variance calculations to `survey::svytotal()`, `survey::svymean()`, `survey::svyciprop()`, and `survey::svyglm()`, while contributing methodological infrastructure specifically tailored to multi-condition survey epidemiology and health equity:
+
+- **Exact tie-invariant Deville influence-function linearization and correlated contrasts** (`survey_concentration_index()`, `survey_concentration_diff()`) for standard, Generalized, Erreygers [@erreygers2009], and Wagstaff [@wagstaff2005] concentration indices across Taylor-linearized, calibrated/post-stratified, and replicate-weight designs (`svyrep.design`), propagating uncertainty in total weight, population mean, and cumulative-weight fractional mid-ranks [@lerman1989; @deville1999; @kakwani1997] with finite design-degrees-of-freedom Student's *t* inference and stacked contrast variance across subpopulations or paired health outcomes.
+- **Joint Taylor-linearized factor decomposition and Graubard--Korn predictive margins** via `survey_concentration_decomposition()` (linearizing regression scores, predictor concentration indices, and outcome mean jointly [@wagstaff2003]) and `survey_adjusted_prevalence()` (building on `survey::svypredmeans()` concepts to integrate `haven_labelled` cleaning alongside model-standardized adjusted prevalence differences `aPD` and prevalence ratios `aPR` with joint sample and score variance [@graubard1999; @bieler2010]).
+- **Domain-specific chronic-disease, reliability, and anthropometry tooling** encompassing zero-dependency `haven_labelled` sentinel recoding (`recode_binary()`), DHS/MICS/STEPS design constructors, Functional Comorbidity Index weighting (`fci_items()` [@groll2005]), log-scale $O/E$ co-occurrence inference (`mm_patterns()`), Manski non-response bounds (`mm_bounds()`), WHO direct age standardization (`mm_standardize()` [@ahmad2001]), NCHS proportion suppression and Unequal Weighting Effect auditing (`survey_diagnostics()` [@parker2017]), and WHO/MICS child growth flagging alongside Svedberg--Nandy 7-group CIAF classification (`who_anthro_score()`, `who_anthro_ciaf()` [@who2006; @svedberg2000; @nandy2005]).
+
+The remainder of the article formalizes the package estimators, compares capabilities against existing CRAN software, outlines the software architecture, replicates official national estimates from Bangladesh DHS 2022, MICS7 2025, and WHO STEPS 2018 alongside U.S. CDC NHANES 2017--2018 and a simulated ground-truth survey, and evaluates cross-package parity, tie-order stability, bootstrap agreement, and 1,000-replicate Monte Carlo coverage.
+
+# Statistical methodology
+
+Let $U = \{1, \ldots, N\}$ denote a finite target population from which a probability sample $S \subset U$ of size $n$ is drawn under a stratified multi-stage cluster design with positive sampling weights $w_k > 0$, total sample weight $\hat{W} = \sum_{k \in S} w_k$, and complex-design degrees of freedom $\nu = \mathrm{degf}(\mathcal{D})$ obtained via `survey::degf()` [@lumley2010].
+
+## Survey design, Korn--Graubard intervals, and design effects
+
+For any binary health indicator $y_k \in \{0, 1\}$, `survey_prevalence()` computes the Hájek ratio estimator over non-missing subpopulation domain $S_y \subseteq S$:
+$$
+\hat{p} = \frac{\sum_{k \in S_y} w_k y_k}{\sum_{k \in S_y} w_k},
+$$
+with Taylor-linearized variance $\widehat{\mathrm{Var}}_{\mathcal{D}}(\hat{p})$ estimated via `survey::svyciprop(..., method = "logit")` [@korn1998; @binder1983] (with optional exact Korn--Graubard Clopper--Pearson `"beta"` intervals selectable via `method = "beta"`). Rather than symmetric Wald bounds that can overshoot $[0, 1]$ for rare conditions such as stroke or severe wasting, logit-scale bounds $\mathrm{logit}(\hat{p}) \pm t_{\nu, 1 - \alpha/2} \cdot \mathrm{SE}_{\mathcal{D}}(\hat{p}) / [\hat{p}(1 - \hat{p})]$ are back-transformed to guarantee range compliance while accounting for finite design degrees of freedom $\nu$; exact boundary counts ($0\%$ or $100\%$) short-circuit cleanly to $\hat{p} \in \{0, 1\}$, $\mathrm{SE} = 0$, and missing design effect rather than numerical underflow. When $\nu$ is finite and positive, \CRANpkg{SurveyNCD} uses $t_{\nu, 1 - \alpha/2}$ across prevalence, inequality, and decomposition functions; for unstratified replicate or calibrated designs with non-finite $\nu$, it falls back cleanly to standard normal quantiles.
+
+To quantify clustering and weight dispersion for every indicator, the package reports the design effect [@kish1965]:
+$$
+\widehat{\mathrm{DEFF}} = \frac{\widehat{\mathrm{Var}}_{\mathcal{D}}(\hat{p})}{\widehat{\mathrm{Var}}_{\mathrm{SRS}}(\hat{p})}, \qquad \widehat{\mathrm{Var}}_{\mathrm{SRS}}(\hat{p}) = \frac{\hat{p}(1 - \hat{p})}{n_y},
+$$
+where $n_y = |S_y|$ is the unweighted respondent count in the subpopulation.
+
+## Multimorbidity, co-occurrence patterns, bounds, and age standardization
+
+Given $J$ harmonized chronic conditions $y_{k1}, \ldots, y_{kJ} \in \{0, 1\}$, `multimorbidity_index()` evaluates both the weighted morbidity score (`mm_index`) $M_k = \sum_{j=1}^J \omega_j y_{kj}$ and the binary multimorbidity indicator (`mm_multimorbid`) $I(M_k \ge c)$ (default unit weights $\omega_j = 1$ and threshold $c = 2$; optional Functional Comorbidity Index weights via `fci_items()` [@groll2005]). Setting `na_action = "na"` enforces strict complete-case exclusion---respondents with `"Don't know"` or missing status on any condition receive `NA` in $M_k$ rather than summing remaining available items (the default `na_action = "ignore"`) [@johnston2019].
+
+Two epidemiological diagnostics supplement overall prevalence:
+
+1. **Co-occurrence ratios with design-based inference.** For arbitrary combination size `order >= 2` (pairs or triads), `mm_patterns()` tabulates joint prevalence $\hat{p}_{A}$ of combination $A$ over complete component domain $S_{\mathrm{pat}}$, marginal-independence expected prevalence $\hat{E}_{A} = \prod_{j \in A} \hat{p}_j$, and observed-to-expected ratio $\widehat{\mathrm{O/E}}_{A} = \hat{p}_{A} / \hat{E}_A$ (guarded when $\hat{E}_A = 0$). Summing the per-observation domain-centered Taylor variates $z_{c,k} - \sum_{j \in A} z_{j,k}$ via `survey::svytotal()` yields the log-scale standard error of $\log \widehat{\mathrm{O/E}}_A$, positive Student's *t* confidence limits $(\mathrm{oe\_lower}, \mathrm{oe\_upper})$, and an unadjusted two-sided test of marginal independence ($H_0: \mathrm{O/E}_A = 1$, `oe_p`, which analysts can adjust for multiplicity via `stats::p.adjust()`). Values above $1$ indicate excess co-occurrence relative to marginal independence rather than proving causal or biological interaction.
+2. **Manski non-response bounds.** Because excluding respondents with partial missingness assumes missingness at random, `mm_bounds()` constructs worst-case nonparametric identification intervals [@manski1990; @horowitz2000]. Letting $M_k^{\mathrm{low}}$ impute all missing condition items to `0` and $M_k^{\mathrm{upp}}$ impute them to `1`, exact finite-population prevalence lies in $[\mathrm{E}\{I(M_k^{\mathrm{low}} \ge c)\}, \mathrm{E}\{I(M_k^{\mathrm{upp}} \ge c)\}]$ without untestable imputation models, quantified alongside design-based confidence limits for both extremes.
+
+For cross-population comparison across differing age pyramids, `mm_standardize()` implements WHO direct age standardization [@ahmad2001] over observed age strata $g \in \{1, \ldots, G\}$ using fixed standard weights $W_g$ rescaled to sum to unity ($\sum_{g=1}^G W_g = 1$):
+$$
+\hat{R}_{\mathrm{std}} = \sum_{g=1}^G W_g \hat{p}_g,
+$$
+where `mm_standardize()` passes post-stratified calibration weights via `survey::svystandardize()` and estimates $\hat{R}_{\mathrm{std}}$, calibration-aware standard errors, and $\nu$-degrees-of-freedom Student's *t* intervals via `survey::svymean()`.
+
+## Tie-invariant influence-function linearization for concentration indices
+
+Let $x_k$ denote an ordinal or continuous socioeconomic ranking variable (such as continuous wealth scores, discrete wealth quintiles, or CDC NHANES poverty-income ratio) and $y_k \in [a, b]$ a health outcome over domain $S_y$ with total weight $\hat{W} = \sum_{k \in S_y} w_k$ and weighted mean $\hat{\mu} = \hat{W}^{-1}\sum_{k \in S_y} w_k y_k$.
+
+When observations share identical values of $x$ (which occurs extensively across household quintiles and top-coded income variables), row-order cumulative ranks make estimators depend arbitrarily on data sorting. Following @lerman1989 and @deville1999, \CRANpkg{SurveyNCD} partitions sorted distinct rank values into tie blocks $B_1, \ldots, B_M$ and assigns every member $k \in B_m$ the identical cumulative-weight midpoint fractional rank:
+$$
+R_k = \frac{1}{\hat{W}}\left( \sum_{j < m} W_j + \frac{1}{2} W_m \right), \qquad W_j = \sum_{i \in B_j} w_i, \quad \sum_{m=1}^M W_m = \hat{W}.
+$$
+The generalized concentration index is
+$$
+\widehat{GC} = \frac{2}{\hat{W}} \sum_{k \in S_y} w_k y_k \left(R_k - \frac{1}{2}\right) = 2\,\widehat{\mathrm{Cov}}_w(y, R),
+$$
+which equals zero when health does not vary systematically with $x$. Depending on outcome scale, `survey_concentration_index()` supports four normalizations:
+
+- `"CI"` (standard relative): $\widehat{CI} = \widehat{GC} / \hat{\mu}$ [@wagstaff1991; @kakwani1997; @odonnell2008; @odonnell2016];
+- `"generalized"`: $\widehat{GC}$;
+- `"erreygers"` (corrected bounded): $\widehat{EI} = \frac{4\,\widehat{GC}}{b - a}$ [@erreygers2009];
+- `"wagstaff"` (normalized bounded): $\widehat{WI} = \frac{\widehat{GC}}{(\hat{\mu} - a)(b - \hat{\mu}) / (b - a)}$ [@wagstaff2005].
+
+When $x_k = y_k \ge 0$, $\widehat{CI}$ coincides algebraically with the finite-population Gini coefficient [@lerman1989].
+
+Under complex survey designs, treating $R_k$ and $\hat{\mu}$ as fixed constants yields biased standard errors because $\hat{W}$, $\hat{\mu}$, and the rank functional $R_k(F) = F_X(x_k^-) + \frac{1}{2} p_X(x_k)$ are all random design functionals of the empirical measure $\hat{F}$ [@deville1999]. Taking the Gateaux derivative of $\widehat{GC}(\hat{F})$ at observation $k \in B_m$ and defining the tie-block cumulative weighted outcome sum
+$$
+Q_k = \frac{1}{\hat{W}} \left( \sum_{j < m} \sum_{i \in B_j} w_i y_i + \frac{1}{2} \sum_{i \in B_m} w_i y_i \right),
+$$
+the exact linearized variate for $\widehat{GC}$ is
+$$
+u_k^{(GC)} = y_k (2R_k - 1) - 2 Q_k + \hat{\mu} - 2\,\widehat{GC},
+$$
+which satisfies the Deville empirical centering identity $\hat{W}^{-1} \sum_{k \in S_y} w_k u_k^{(GC)} = 0$ identically regardless of ties. Applying the delta method through the respective denominators produces the linearized variates for each normalized index:
+$$
+\begin{aligned}
+u_k^{(CI)} &= \frac{u_k^{(GC)} - \widehat{CI}(y_k - \hat{\mu})}{\hat{\mu}}, \\
+u_k^{(EI)} &= \frac{4\,u_k^{(GC)}}{b - a}, \\
+u_k^{(WI)} &= \frac{u_k^{(GC)} - \widehat{WI} \left(\frac{b + a - 2\hat{\mu}}{b - a}\right) (y_k - \hat{\mu})}{\frac{(\hat{\mu} - a)(b - \hat{\mu})}{b - a}}.
+\end{aligned}
+$$
+Design-based variance $\widehat{\mathrm{Var}}_{\mathcal{D}}(\hat{I})$ is obtained directly via `survey::svytotal()` on the subpopulation design divided by $\hat{W}^2$, and 95% confidence intervals and Wald $p$-values use Student's *t* critical values with $\nu = \mathrm{degf}(\mathcal{D})$ degrees of freedom. Crucially, internal helper `.set_kept_var()` detects whether a design object shrinks rows upon `subset()` (uncalibrated `survey.design2`) or marks excluded records with infinite-variance / zero-weight masks (calibrated `survey.design2` or `svyrep.design`), mapping linearized variates without alignment mismatch across all \CRANpkg{survey} design classes. Setting `se_method = "fixed"` reproduces the legacy @kakwani1997 convenient-regression standard error with fixed $R_k$ and $\hat{\mu}$ for methodological sensitivity comparison.
+
+## Joint linearized decomposition of concentration indices
+
+Following @wagstaff2003, suppose a health outcome $y_k$ follows a survey-weighted linear probability or additive model
+$$
+y_k = \alpha + \sum_{j=1}^p \beta_j z_{jk} + \varepsilon_k,
+$$
+fitted on domain $S_{\mathrm{complete}}$ via `survey::svyglm()`. Expressing covariance through $GC_j = 2\,\widehat{\mathrm{Cov}}_w(z_j, R)$ rather than $CI_j = GC_j / \bar{z}_j$ remains numerically well-defined even when a binary or centered covariate has zero or negative mean. By linearity of $\widehat{GC}$, total inequality decomposes additively as
+$$
+\hat{I}(y) = \sum_{j=1}^p \hat{C}_j + \widehat{\mathrm{Res}}, \qquad \hat{C}_j = s(\hat{\mu}) \cdot \hat{\beta}_j \cdot \widehat{GC}_j,
+$$
+where scaling factor $s(\hat{\mu})$ equals $1$ for `"generalized"`, $1/\hat{\mu}$ for `"CI"`, $4/(b - a)$ for `"erreygers"`, and $(b - a)/[(\hat{\mu}-a)(b-\hat{\mu})]$ for `"wagstaff"`.
+
+Conventional implementations often treat either the regression coefficients $\hat{\beta}_j$ or the predictor concentration indices $\widehat{GC}_j$ as deterministic when reporting decomposition contributions. In `survey_concentration_decomposition()`, \CRANpkg{SurveyNCD} forms the exact joint linearized variate for every term simultaneously. From the survey score matrix of `svyglm()` [@binder1983; @lumley2017], the $k$-th unit's score influence function for the regression vector is $\boldsymbol{\psi}_{\beta, k} = (\mathbf{Z}^\top \mathbf{W} \mathbf{Z})^{-1} \mathbf{z}_k (y_k - \hat{y}_k) \hat{W}$ (normalized such that $\widehat{\mathrm{Var}}_{\mathcal{D}}(\hat{\boldsymbol{\beta}}) = \widehat{\mathrm{Var}}_{\mathcal{D}}(\hat{W}^{-1} \sum_k w_k \boldsymbol{\psi}_{\beta, k})$ matches `stats::vcov(fit)` up to floating-point tolerance $\sim 10^{-16}$). Combining $\psi_{\beta_j, k}$, each factor's Deville influence function $u_{j,k}^{(GC)}$ from the previous subsection, and the mean influence function $y_k - \hat{\mu}$ gives the joint contribution influence function:
+$$
+u_k^{(C_j)} = s(\hat{\mu}) \widehat{GC}_j \,\psi_{\beta_j, k} + s(\hat{\mu}) \hat{\beta}_j \, u_{j,k}^{(GC)} + s'(\hat{\mu}) \hat{\beta}_j \widehat{GC}_j \, (y_k - \hat{\mu}),
+$$
+and residual influence function $u_k^{(\mathrm{Res})} = u_k^{(I)} - \sum_{j=1}^p u_k^{(C_j)}$. Passing the matrix $[\mathbf{u}^{(C_1)}, \ldots, \mathbf{u}^{(C_p)}, \mathbf{u}^{(\mathrm{Res})}]$ to a single `survey::svytotal()` call yields simultaneous design-based standard errors, design-$t$ confidence intervals, and percentage shares across all determinants.
+
+## Correlated concentration contrasts and predictive margins
+
+Comparing health inequality across subpopulations (such as urban versus rural households) or between two conditions measured on the same sampled individuals requires accounting for covariance induced by shared strata and PSUs. Given either two subpopulation indicators ($A$ vs. $B$ via `by`/`ref`) or two outcomes ($y_1$ vs. $y_2$ via `outcome2`), `survey_concentration_diff()` maps the standardized Deville influence variates $\tilde{u}_k^{(1)} = u_k^{(I_1)} I(k \in S_1)/\hat{W}_1$ and $\tilde{u}_k^{(2)} = u_k^{(I_2)} I(k \in S_2)/\hat{W}_2$ back onto the full survey design object, estimates their joint design covariance matrix via a single `survey::svytotal()`, and evaluates $\Delta\hat{I} = \hat{I}_1 - \hat{I}_2$ through `survey::svycontrast()` with Student's *t* inference on $\nu = \mathrm{degf}(\mathcal{D})$.
+
+For regression-standardized prevalence comparison across exposure levels $g \in \{1, \ldots, G\}$ adjusting for confounders $\mathbf{z}_k$, `survey_adjusted_prevalence()` implements the predictive margins estimator of @graubard1999 and @bieler2010, complementarily to `survey::svypredmeans()` by directly accommodating `haven_labelled` variables and joint contrasts. Fitting a generalized linear model $\mu_k = h^{-1}(\hat{\boldsymbol{\beta}}^\top \mathbf{x}_k)$ (`quasibinomial` default) via `survey::svyglm()` on complete model rows $S_M$, counterfactual predictions $\hat{\mu}_{k(g)} = h^{-1}(\hat{\boldsymbol{\beta}}^\top \mathbf{x}_{k(g)})$ replace each respondent's observed exposure with level $g$ while retaining empirical covariates and design weights, yielding the standardized margin $\hat{p}_g = \hat{W}_M^{-1} \sum_{k \in S_M} w_k \hat{\mu}_{k(g)}$. Let $\mathbf{J}_g = \hat{W}_M^{-1} \sum_{k \in S_M} w_k [\partial \mu_{k(g)} / \partial \boldsymbol{\beta}]$ denote the mean Jacobian and $\tilde{\boldsymbol{\psi}}_{\beta, k}$ the `svyglm` score influence function divided by $\hat{W}_M$; the zero-centered per-observation linearized variate for margin $g$ is
+$$
+u_k^{(M_g)} = \hat{W}_M^{-1}(\hat{\mu}_{k(g)} - \hat{p}_g) + \mathbf{J}_g^\top \tilde{\boldsymbol{\psi}}_{\beta, k},
+$$
+combining finite-population covariate-distribution variability with model-parameter uncertainty without leaking denominator total-weight variance $\mathrm{Var}(\hat{W}_M)$. Evaluating $[\mathbf{u}^{(M_1)}, \ldots, \mathbf{u}^{(M_G)}]$ jointly via `survey::svytotal()` enables design-consistent contrasts `aPD` ($\hat{p}_g - \hat{p}_{\mathrm{ref}}$) and log-scale `aPR` ($\hat{p}_g / \hat{p}_{\mathrm{ref}}$) via `survey::svycontrast()`. Complementary regression-based rank inequality indices---the linear Slope Index of Inequality (`SII`) and quasi-Poisson Relative Index of Inequality (`RII`) [@mackenbach1997]---are implemented alongside concentration curves in `survey_slope_index()` and `survey_concentration_curve()`, though `survey_slope_index()` treats $\hat{R}_k$ as fixed inside `survey::svyglm()`.
+
+## Design reliability and composite anthropometric failure
+
+Two diagnostic utilities safeguard applied surveillance reporting:
+
+1. **Weighting and NCHS reliability diagnostics.** `survey_diagnostics()` summarizes extreme weight dispersion via Kish's Unequal Weighting Effect $\mathrm{UWE} = 1 + \mathrm{CV}_w^2 = n \sum w_k^2 / (\sum w_k)^2$ [@kish1965] (distinct from outcome-specific $\widehat{\mathrm{DEFF}}$), lonely-PSU strata, design degrees of freedom $\nu$, effective cell sample sizes $n_{\mathrm{eff}} = n / \max(1, \widehat{\mathrm{DEFF}})$, and proportion suppression flags inspired by the NCHS Data Presentation Standards [@parker2017] (flagging cells with $n < 30$, $n_{\mathrm{eff}} < 30$, $0\%$ or $100\%$ estimates, absolute confidence-interval width $\ge 0.30$, or relative confidence-interval width $> 130\%$ of $\min(\hat{p}, 1-\hat{p})$ whenever absolute width exceeds $0.05$, alongside caution when $\nu < 8$; optional exact Korn--Graubard Clopper--Pearson intervals are selectable via `ci_method = "beta"`).
+2. **MICS flags and CIAF anthropometry.** Extending `who_anthro_score()` to accept an explicit `flag` vector and MICS sentinel codes (`99.9`, `99.96`--`99.99`), `who_anthro_ciaf()` constructs the mutually exclusive 7-group Composite Index of Anthropometric Failure [@svedberg2000; @nandy2005]: single deficits (`F` stunting only, `B` wasting only, `Y` underweight only), dual deficits (`E` stunting+underweight, `C` wasting+underweight), triple failure (`D` stunting+wasting+underweight), and no failure (`A`), alongside binary total failure (`ciaf`) and multiple failure (`maf`, $\ge 2$ simultaneous deficits).
+
+# Comparison with existing packages
+
+Table \@ref(tab:tab-pkg-comp) compares \CRANpkg{SurveyNCD} against established R packages across complex-survey epidemiology, comorbidity scoring, inequality measurement, child anthropometry, and small-area modeling: \CRANpkg{survey} [@lumley2004], \CRANpkg{srvyr} [@srvyr], \CRANpkg{convey} [@convey], \CRANpkg{rineq} [@rineq], \CRANpkg{stepssurvey} [@stepssurvey], \CRANpkg{comorbidity} [@gasparini2018], \CRANpkg{multimorbidity} [@bensken2023], \CRANpkg{healthequal} [@healthequal], \CRANpkg{anthro} [@anthro], \CRANpkg{sae} [@sae], and \CRANpkg{SUMMER} [@SUMMER].
+
+```{r tab-pkg-comp}
+pkg_comp <- data.frame(
+  Capability = c(
+    "Self-reported sentinel & labelled recoding",
+    "DHS / MICS / STEPS design constructors",
+    "Multimorbidity count, FCI, O/E inference & bounds",
+    "WHO age standardization & predictive margins (aPD/aPR)",
+    "Tie-invariant mid-rank CIs & correlated contrasts",
+    "Joint-SE concentration index decomposition",
+    "NCHS reliability audit & Kish UWE diagnostics",
+    "Survey-weighted WHO growth flags & 7-group CIAF"
+  ),
+  SurveyNCD = c("Yes", "Yes", "Yes", "Yes", "Yes", "Yes", "Yes", "Yes"),
+  `survey / srvyr` = c("No", "Manual", "Manual", "svypredmeans*", "No", "No", "Manual", "No"),
+  convey = c("No", "No", "No", "No", "Univariate*", "No", "No", "No"),
+  rineq = c("No", "No", "No", "No", "Opt-in/no diff", "Point only", "No", "No"),
+  stepssurvey = c("STEPS only", "STEPS only", "No", "No", "No", "No", "No", "No"),
+  Clinical = c("ICD only", "No", "ICD scores", "No", "No", "No", "No", "No"),
+  `anthro / he` = c("No", "No", "No", "No", "No", "No", "No", "anthro (unw.)"),
+  check.names = FALSE
+)
+rj_table(
+  pkg_comp,
+  caption = "Comparison of SurveyNCD v0.4.0 against existing CRAN ecosystems. 'Clinical' combines comorbidity and multimorbidity; 'anthro / he' summarizes anthro (WHO child z-scores without complex-design SEs or CIAF) and healthequal (summary inequality indicators). *survey::svypredmeans() estimates predictive margins without automated aPD/aPR contrasts or labelled recoding; convey linearizes univariate Gini/Lorenz indices rather than bivariate SES-ranked concentration indices.",
+  align = c("l", "c", "c", "c", "c", "c", "c", "c"),
+  font_size = 7.5,
+  scale_down = TRUE
+)
+```
+
+Four distinctions clarify the methodological positioning of \CRANpkg{SurveyNCD}:
+
+1. **Relationship to \CRANpkg{survey}, \CRANpkg{srvyr}, and \CRANpkg{convey}.** \CRANpkg{SurveyNCD} treats \CRANpkg{survey} as its foundational engine, never duplicating variance estimators, while \CRANpkg{srvyr} supplies tidy data-manipulation verbs atop \CRANpkg{survey} without domain-specific NCD or bivariate inequality routines. While \CRANpkg{convey} implements Deville influence functions for univariate social-exclusion indicators (`svygini()`, `svylorenz()`, `svyatk()`), it does not estimate bivariate health concentration indices ranked by an external socioeconomic variable, correlated concentration contrasts (`survey_concentration_diff()`), Graubard--Korn `aPR`/`aPD` margins, or regression decompositions.
+2. **Comparison with \CRANpkg{rineq} (v0.3.0).** By inspection of \CRANpkg{rineq} `0.3.0` (which changed argument names to `ineqvar`, `outcome`, and `weights`), `rineq::ci()` defaults to `rank_function = rineq::rank_wt`, assigning fractional ranks strictly by row appearance (`cumsum(wt)/sum(wt)` without block midpoint averaging), treats population mean $\hat{\mu}$ as fixed in `CIc`/`CIw`, ignores multi-stage PSU clustering in variance estimation, lacks paired/domain concentration difference testing, and does not propagate regression uncertainty in `rineq::decomposition()`.
+3. **Comparison with \CRANpkg{stepssurvey} and \CRANpkg{anthro}.** \CRANpkg{stepssurvey} offers clean WHO STEPS templates but cannot ingest DHS/MICS/NHANES designs or compute multimorbidity patterns, sensitivity bounds, concentration indices, or WHO child growth flags. Conversely, \CRANpkg{anthro} derives raw LMS anthropometric z-scores from child age, sex, weight, and length/height [@who2006], complementing `who_anthro_score()` and `who_anthro_ciaf()`, which ingest pre-computed DHS/MICS scaled or unscaled z-scores alongside survey flag columns (`99.9`, `99.96`--`99.99`, `flag != 0`) and WHO biological plausibility bounds to construct Svedberg--Nandy CIAF indicators ready for `survey_prevalence()`.
+4. **Distinction from small-area estimation frameworks (\CRANpkg{sae} and \CRANpkg{SUMMER}).** \CRANpkg{sae} and \CRANpkg{SUMMER} implement model-based Fay--Herriot and Bayesian spatial smoothing for sparse-domain small-area estimation; \CRANpkg{SurveyNCD} estimates **direct** design-based regional indicators, pairing optional `survey_map_indicator()` visualization with `survey_diagnostics()` to warn explicitly when sparse subnational domains require hierarchical modeling outside the package.
+
+# Package architecture and workflow
+
+\CRANpkg{SurveyNCD} (version 0.4.0) exports 27 symbols (26 functions plus `%>%` re-exported from \CRANpkg{magrittr}, alongside 11 S3 `ggplot2::autoplot()` and `print()` methods) and ships three documented datasets summarized in Table \@ref(tab:tab-dataset). Runtime imports comprise \CRANpkg{dplyr}, \CRANpkg{ggplot2}, \CRANpkg{magrittr}, \CRANpkg{rlang}, `stats`, \CRANpkg{survey}, and \CRANpkg{tidyr}, while optional spatial, gradient-boosting, tidy-survey, external-parity, and vignette dependencies (\CRANpkg{sf}, \CRANpkg{xgboost}, \CRANpkg{srvyr}, \CRANpkg{convey}, \CRANpkg{knitr}, \CRANpkg{rmarkdown}) reside in `Suggests` behind `requireNamespace()` checks. Figure \@ref(fig:fig-workflow) traces the end-to-end execution pipeline.
+
+```{r fig-workflow, out.width="100%", fig.cap="Modular dataflow and software architecture of SurveyNCD v0.4.0. All design-based variances route through a unified survey-backend validation and domain-alignment layer.", fig.alt="Workflow diagram showing raw survey datasets passing through indicator recoding and survey design constructors into analytical modules (prevalence, multimorbidity/bounds/standardization, predictive margins, concentration index/contrasts/decomposition with Deville influence functions, design diagnostics, and WHO/CIAF child anthropometry) plus optional exploratory helpers."}
+img_wf <- if (knitr::is_latex_output()) "figures/fig_workflow.pdf" else "figures/fig_workflow.png"
+knitr::include_graphics(img_wf)
+```
+
+```{r tab-dataset}
+tab_ds <- utils::read.csv("tables/tab_dataset.csv", check.names = FALSE)
+rj_table(
+  tab_ds,
+  caption = "Datasets bundled with SurveyNCD v0.4.0: two synthetic surveys with known superpopulation ground truth and one public-domain U.S. CDC NHANES complex-survey extract.",
+  align = c("l", "r", "r", "r", "r"),
+  font_size = 8
+)
+```
+
+Internally, every estimator enforces strict domain discipline:
+
+- **Zero-dependency Stata/SPSS unclassing and sentinel conservation:** Internal helper `.strip_labelled()` removes `haven_labelled` attributes cleanly without requiring \CRANpkg{haven} at runtime across design constructors, recoding, anthropometry, concentration indices, and predictive margins, while `recode_binary(x, yes, no = NULL)` maps explicit `yes` values to `1`, optional `no` values to `0`, and unmapped sentinels (`9`, `3`, or `"DK"`) to `NA_real_` with an informative warning rather than silent non-case coercion.
+- **Unified design inspection and alignment:** `.check_design()` validates both `survey.design` (Taylor-linearized, calibrated, post-stratified) and `svyrep.design` objects, while `.set_kept_var()` maps linearized variates onto domain rows without dimension mismatches on calibrated or replicate designs.
+- **Terse S3 reporting and ggplot2 visualization:** Estimation and diagnostic functions return tidy data frames or structured lists (classed as `surveyncd_prevalence`, `surveyncd_mm_prevalence`, `surveyncd_patterns`, `surveyncd_ci`, `surveyncd_ci_diff`, `surveyncd_curve`, `surveyncd_decomp`, `surveyncd_margins`, `surveyncd_diag`, and `ncd_table`) equipped with concise `print()` methods and modifiable `autoplot()` \CRANpkg{ggplot2} graphics [@ggplot2].
+
+# Real-data application: NHANES 2017--2018
+
+To evaluate \CRANpkg{SurveyNCD} under authentic multi-stage design complexity, heavy right-skewed sampling weights (max/min ratio 99.3), few design degrees of freedom (`df = 15`), and massive tie multiplicity, we examine the bundled `nhanes_ncd` dataset ($n = 5,569$ adults aged $\ge 20$ from CDC NHANES 2017--2018 [@cdc_nhanes2017]). NHANES questionnaires code chronic conditions using `1` (Yes), `2` (No), `3` (Borderline diabetes, mapped here to non-diabetic via `no = c(2, 3)` for strict diagnosed diabetes), and `9` (Don't know, retained as `NA`), while family poverty-income ratio (`pir`) exhibits 838 exact ties top-coded at `5.00`.
+
+The entire harmonization, standardization, bounds, inequality, and decomposition pipeline executes concisely in five chained steps:
+
+```{r nhanes-code, echo=TRUE}
+data(nhanes_ncd)
+
+nhanes_clean <- nhanes_ncd
+conds <- c("htn", "dm", "arth", "asthma", "chd", "angina", "stroke", "copd")
+for (v in conds) {
+  no_codes <- if (v == "dm") c(2, 3) else 2
+  nhanes_clean[[v]] <- suppressWarnings(
+    recode_binary(nhanes_clean[[paste0(v, "_raw")]], yes = 1, no = no_codes)
+  )
+}
+
+nhanes_clean <- multimorbidity_index(
+  nhanes_clean, conditions = conds, na_action = "na"
+)
+nhanes_clean$age_group <- cut(
+  nhanes_clean$age,
+  breaks = c(20, 40, 60, 85),
+  right = FALSE,
+  labels = c("20-39", "40-59", "60+")
+)
+
+des_nhanes <- steps_design(
+  nhanes_clean, psu = "sdmvpsu", strata = "sdmvstra", weight = "wtint2yr"
+)
+
+who_us <- who_standard_population(
+  breaks = c(20, 40, 60, 85), labels = c("20-39", "40-59", "60+")
+)
+std_dm <- mm_standardize(des_nhanes, vars = "dm", age_group = "age_group",
+                         standard = who_us)
+bounds_mm <- mm_bounds(des_nhanes, conditions = conds)
+ci_dm <- survey_concentration_index(
+  des_nhanes, outcome = dm, wealth = pir,
+  type = "erreygers", bounds = c(0, 1), se_method = "linearized"
+)
+decomp_dm <- survey_concentration_decomposition(
+  des_nhanes,
+  formula = dm ~ age + sex + race_eth + pir,
+  wealth = pir,
+  type = "erreygers",
+  bounds = c(0, 1)
+)
+```
+
+Table \@ref(tab:tab-nhanes-summary) presents crude prevalence, WHO world-standard age-adjusted prevalence, design effects, and Erreygers concentration indices along `pir` across all eight conditions and multimorbidity. Removing age confounding markedly lowers hypertension (`32.4%` crude vs. `27.3%` WHO age-standardized) and multimorbidity (`27.1%` vs. `21.5%`), whereas design effects reach `4.83` (hypertension) and `6.09` (arthritis), underscoring the necessity of full cluster-stratified variance estimation. In `mm_patterns()`, hypertension + arthritis emerges as the most common pair (`15.3%`, 95% CI `13.4`--`17.4%`, $\mathrm{O/E} = 1.69$), while hypertension + diabetes exhibits the strongest excess co-occurrence relative to marginal independence (`8.1%`, 95% CI `7.3`--`9.0%`, $\mathrm{O/E} = 2.19$, 95% CI `1.97`--`2.43`, $p = 8.0 \times 10^{-11}$). Meanwhile, `mm_bounds()` confirms that incomplete-item non-response leaves multimorbidity largely robust (`27.1%` complete-case across $n = 5,478$ vs. Manski interval `[27.3%, 27.5%]`), and `survey_diagnostics()` reveals a Kish `UWE = 2.34` with `12/12` race-by-condition cells meeting NCHS reliability standards.
+
+```{r tab-nhanes-summary}
+tab_ns <- utils::read.csv("tables/tab_nhanes_summary.csv", check.names = FALSE)
+rj_table(
+  tab_ns,
+  caption = "NHANES 2017--2018 (n = 5,569; 15 strata, 30 PSUs, df = 15): crude vs. WHO age-standardized prevalence, Kish design effect (DEFF), and Erreygers concentration index along poverty-income ratio (pir, with 838 tied values at 5.00).",
+  align = c("l", "r", "r", "r", "r"),
+  font_size = 8
+)
+```
+
+At first glance, the marginal Erreygers index for strict diabetes (`-0.010`, SE `0.016`) suggests socioeconomic neutrality in NHANES 2017--2018. However, `survey_concentration_decomposition()` reveals why marginal averages conceal structural inequality (Table \@ref(tab:tab-nhanes-decomp) and Figure \@ref(fig:fig-nhanes-decomp)): higher poverty-income ratio directly protects against diabetes ($\hat{\beta} = -0.0093$; pro-rich factor $CI = 0.304$), generating a strong pro-poor diabetes contribution of `-0.034` (95% CI `-0.061` to `-0.008`, design SE `0.013`), which is nearly canceled in aggregate by older average age among higher-income NHANES adults (`+0.028`, 95% CI `0.016` to `0.039`, SE `0.005`), leaving a negligible unexplained residual (`+0.001`, SE `0.001`).
+
+```{r tab-nhanes-decomp}
+tab_nd <- utils::read.csv("tables/tab_nhanes_decomp.csv", check.names = FALSE)
+rj_table(
+  tab_nd,
+  caption = "Joint Taylor-linearized Wagstaff--van Doorslaer--Watanabe decomposition of the NHANES 2017--2018 diabetes Erreygers concentration index (-0.0099, SE = 0.0157, n = 4,777) by socioeconomic and demographic determinants.",
+  align = c("l", "r", "r", "r", "r"),
+  font_size = 8
+)
+```
+
+```{r fig-nhanes-decomp, out.width="92%", fig.cap="Joint design-based factor decomposition of the NHANES 2017--2018 diabetes Erreygers index showing 95% Student's t confidence intervals (df = 15). Poverty-income ratio drives substantial pro-poor inequality (-0.034) masked at the aggregate level by positive age confounding (+0.028).", fig.alt="Horizontal bar and error-bar chart of Wagstaff-van Doorslaer-Watanabe contributions to the diabetes Erreygers concentration index in NHANES 2017-2018."}
+img_nd <- if (knitr::is_latex_output()) "figures/fig_nhanes_decomp.pdf" else "figures/fig_nhanes_decomp.png"
+knitr::include_graphics(img_nd)
+```
+
+# Validation against official national health surveys
+
+Because restricted DHS and MICS microdata cannot be redistributed inside a CRAN package or public repository, we evaluate \CRANpkg{SurveyNCD} `0.4.0` externally on full household microdata from the Bangladesh Demographic and Health Survey 2022 (`BDPR81FL.DTA` [@niport2024]) and Bangladesh MICS7 2025 (`ch.sav` [@bbs2026]) via the guarded script `analysis/05_official_surveys_benchmark.R` (controlled via `SURVEYNCD_BDHS_PATH` and `SURVEYNCD_MICS_PATH`, skipping cleanly when private files are absent), alongside published aggregate triangulation from the 2018 Bangladesh WHO STEPS survey [@nipsom2018] (Tables NCD.10.1 and NCD.11.1, whose microdata were not distributed alongside the official report). Notice that MICS7 child anthropometry uses the child weight `chweight` (whereas specialized MICS7 biomarker modules such as child blood lead and anaemia apply module-specific weights such as `chblweight`), which `mics_design()` handles cleanly via its explicit `weight` argument.
+
+Table \@ref(tab:tab-official-parity) confirms exact reproduction across official tables: female hypertension (`23.3%`, weighted $N = 7,724$), adult female and male diabetes (`16.8%` and `15.3%`), MICS7 national stunting (`24.0%`, $N = 22,274$), underweight (`23.0%`), wasting (`12.9%`), and poorest/richest stunting wealth quintiles (`32.3%` and `16.1%`) match official published point percentages to `0.0` percentage points. On BDHS 2022 male hypertension, `SurveyNCD` yields `17.0%` (95% CI `15.8`--`18.2%`, weighted $N = 6,239$) compared with `16.9%` (`6,242`) in Table 14.3.2 [@niport2024]---a `0.1`-point rounding difference (`16.951%` vs. `16.9%`) primarily attributable to two weighted male blood-pressure attempt records (`mbp9 = 996`, 'other', sum of normalized weights `3.27`) without categorized readings that are retained in the published Table 14.3.2 denominator.
+
+```{r tab-official-parity}
+tab_op <- utils::read.csv("tables/tab_official_parity.csv", check.names = FALSE)
+rj_table(
+  tab_op,
+  caption = "Replication of official national survey reports across Bangladesh DHS 2022 (BDPR81FL.DTA), MICS7 2025 (ch.sav), and WHO STEPS 2018 published benchmarks. *STEPS 2018 microdata are absent from the public report distribution and appear strictly as published reference values.",
+  align = c("l", "l", "r", "r", "r"),
+  font_size = 7.5,
+  scale_down = TRUE
+)
+```
+
+Table \@ref(tab:tab-v040-features) and Figure \@ref(fig:fig-official-margins) demonstrate the new `v0.4.0` estimators across these national datasets and NHANES 2017--2018. In BDHS 2022 (`df = 658`, Kish `UWE = 1.25`), comorbid hypertension + diabetes exhibits strong clustering (`O/E = 1.64`, 95% CI `1.55`--`1.75`, $p < 10^{-4}$), and adjusting for age, sex, and urban/rural residence via `survey_adjusted_prevalence()` still leaves adults in the highest wealth quintile more than twice as likely to have diabetes (`23.4%` vs. `10.6%`; `aPR = 2.20`, `95% CI 1.87`--`2.60`, `aPD = +12.8` percentage points). In MICS7 2025 (`n = 22,188` complete anthropometry), `who_anthro_ciaf()` shows that aggregate anthropometric failure (`CIAF = 35.8%`, `95% CI 35.1`--`36.6%`) exceeds stunting alone by nearly `12` percentage points with `19.7%` experiencing multiple deficits (`MAF`), while adjusted CIAF falls sharply from `44.4%` in the poorest quintile to `25.8%` in the richest (`aPR = 0.58`, `aPD = -18.7` percentage points). Paired comparison via `survey_concentration_diff()` on shared MICS7 PSUs and strata further confirms significantly stronger pro-poor wealth concentration for stunting than for wasting (`EI = -0.124` vs. `-0.037`, correlated difference `-0.087`, `95% CI -0.105` to `-0.068`, $p < 10^{-4}$).
+
+```{r tab-v040-features}
+tab_v4 <- utils::read.csv("tables/tab_v040_real_features.csv", check.names = FALSE)
+rj_table(
+  tab_v4,
+  caption = "Application of new SurveyNCD v0.4.0 estimators across BDHS 2022, MICS7 2025, and U.S. CDC NHANES 2017--2018.",
+  align = c("l", "l", "r"),
+  font_size = 7.5,
+  scale_down = TRUE
+)
+```
+
+```{r fig-official-margins, out.width="96%", fig.cap="Graubard--Korn covariate-adjusted prevalence margins across wealth quintiles (95% design-based confidence intervals) for Bangladesh DHS 2022 adult diabetes (left, adjusted for age, sex, and urban/rural residence) and MICS7 2025 under-five CIAF (right, adjusted for child age, sex, and residence) via survey\\_adjusted\\_prevalence().", fig.alt="Two-panel plot of model-adjusted prevalence curves with 95 percent design-based confidence intervals across household wealth quintiles for BDHS 2022 adult diabetes and MICS7 2025 under-five CIAF."}
+img_om <- if (knitr::is_latex_output()) "figures/fig_official_margins.pdf" else "figures/fig_official_margins.png"
+knitr::include_graphics(img_om)
+```
+
+# Worked example on simulated survey data
+
+While NHANES demonstrates real-world complexity, the bundled synthetic datasets `ncd_survey` ($n = 2,400$) and `child_anthro` ($n = 1,034$) are simulated from an explicitly defined superpopulation with known prevalence, multimorbidity, and inequality truth, enabling transparent benchmark teaching and self-contained verification.
+
+```{r sim-code, echo=TRUE}
+data(ncd_survey)
+
+adult_dat <- ncd_survey
+num_conds <- c("htn", "dm", "arth", "asthma", "angina", "stroke")
+for (v in num_conds) {
+  adult_dat[[v]] <- suppressWarnings(
+    recode_binary(adult_dat[[paste0(v, "_raw")]], yes = 1, no = 2)
+  )
+}
+adult_dat$dep <- suppressWarnings(
+  recode_binary(adult_dat$dep_raw, yes = "Yes", no = "No")
+)
+
+adult_dat <- multimorbidity_index(
+  adult_dat, conditions = c(num_conds, "dep"), na_action = "na"
+)
+
+des <- steps_design(adult_dat, weight = "wt")
+prev_htn <- survey_prevalence(des, "htn")
+mm_q <- survey_prevalence(des, "mm_multimorbid", by = "wealth_quintile")
+```
+
+Across all seven synthetic adult conditions, design-based prevalence tracks the superpopulation truth closely (Table \@ref(tab:tab-cond-prev)), while design effects span `1.09` (stroke) to `2.69` (diabetes). Conservative unknown exclusion sets `mm_multimorbid` to missing for `346` of `2,400` respondents (`n = 2,054`), yielding overall multimorbidity prevalence of `9.5%` (95% CI `7.4`--`12.1%`, mean `0.49` conditions) closely matching the superpopulation truth (`9.5%`, mean `0.48`). Applying `mm_bounds()` across all `2,400` adults narrows uncertainty explicitly to `[9.4%, 13.3%]` (Table \@ref(tab:tab-bounds)), `mm_patterns()` identifies `htn + dm` (`2.9%`, 95% CI `2.0`--`4.3%`, $O/E = 2.41$) and `htn + arth` (`2.8%`, $O/E = 1.58$) as top co-occurring pairs, and `mm_standardize()` against the WHO standard population raises estimated multimorbidity from crude `9.9%` (female) and `9.1%` (male) to `13.0%` and `12.2%`, reflecting the younger sample age distribution relative to the WHO reference pyramid.
+
+```{r tab-cond-prev}
+tab_cp <- utils::read.csv("tables/tab_condition_prevalence.csv", check.names = FALSE)
+rj_table(
+  tab_cp,
+  caption = "Synthetic ncd_survey adult condition prevalence (n = 2,400): conservative unknown counts, Korn--Graubard design-based estimates, unweighted proportions, superpopulation truth, and design effects.",
+  align = c("l", "r", "r", "r", "r", "r"),
+  font_size = 8
+)
+```
+
+```{r tab-bounds}
+tab_bd <- utils::read.csv("tables/tab_bounds.csv", check.names = FALSE)
+rj_table(
+  tab_bd,
+  caption = "Manski non-response bounds for multimorbidity (>= 2 conditions) on ncd_survey comparing complete-case analysis (n = 2,054) against lower and upper bounds over the full sample (n = 2,400).",
+  align = c("l", "r", "r", "r"),
+  font_size = 8
+)
+```
+
+Socioeconomic heterogeneity across wealth quintiles and health conditions is depicted in Figures \@ref(fig:fig-mm-wealth) and \@ref(fig:fig-ci). While hypertension (`EI = 0.084`, $p < 0.001$) and diabetes (`EI = 0.090`, $p < 0.001$) concentrate among wealthier adults in `ncd_survey`, depression (`EI = -0.040`, $p = 0.009$) concentrates among the poorest. For under-5 child nutrition in `child_anthro`, `who_anthro_score()` filters out `12`--`21` sentinel flags and `6`--`7` biologically implausible z-scores (Table \@ref(tab:tab-anthro)), estimating stunting prevalence at `30.4%` (`n = 1,015`) alongside pronounced pro-poor child growth disparities across all three anthropometric indicators (stunting `EI = -0.304`, underweight `EI = -0.250`, wasting `EI = -0.063`). Optional exploratory tools `survey_map_indicator()` (choropleth visualization built on \CRANpkg{sf} [@pebesma2018]) and `survey_xgboost()` / `survey_shap()` (sample-weighted gradient-boosted screening [@chen2016; @lundberg2017]) complement this confirmatory workflow without replacing design-based inference.
+
+```{r fig-mm-wealth, out.width="88%", fig.cap="Survey-weighted multimorbidity prevalence across wealth quintiles in the simulated adult survey with Korn--Graubard 95% confidence intervals and unweighted cell sample sizes.", fig.alt="Point and error-bar plot of multimorbidity prevalence across wealth quintiles Q1 to Q5 in ncd_survey."}
+img_mw <- if (knitr::is_latex_output()) "figures/fig_mm_by_wealth.pdf" else "figures/fig_mm_by_wealth.png"
+knitr::include_graphics(img_mw)
+```
+
+```{r fig-ci, out.width="92%", fig.cap="Erreygers (binary outcomes) and standard (condition count) concentration indices across simulated adult NCDs and child nutritional deficits, computed with Deville linearized standard errors and Student's t confidence intervals.", fig.alt="Forest plot of Erreygers and standard concentration indices across adult NCD outcomes and child nutritional outcomes."}
+img_ci <- if (knitr::is_latex_output()) "figures/fig_concentration_indices.pdf" else "figures/fig_concentration_indices.png"
+knitr::include_graphics(img_ci)
+```
+
+```{r tab-anthro}
+tab_an <- utils::read.csv("tables/tab_anthropometry.csv", check.names = FALSE)
+rj_table(
+  tab_an,
+  caption = "Child undernutrition indicators in child_anthro (n = 1,034) produced by who_anthro_score(): sentinel exclusion, WHO plausibility filtering, and design-based prevalence.",
+  align = c("l", "r", "r", "r", "r", "r", "r"),
+  font_size = 7.5,
+  scale_down = TRUE
+)
+```
+
+# External validation and finite-sample simulation
+
+We validate \CRANpkg{SurveyNCD} `0.4.0` along four empirical axes: (1) mathematical parity against \CRANpkg{convey} `1.0.1` on the univariate Gini limit, (2) point and variance benchmarking against \CRANpkg{rineq} `0.3.0` and 500--1,000-replicate Rao--Wu design bootstraps across both concentration indices and `v0.4.0` contrast/margin/pattern estimators, (3) order-invariance testing under tied ranks, and (4) a 1,000-replicate Monte Carlo design study [@morris2019].
+
+## Mathematical parity with convey
+
+When the ranking variable equals a non-negative outcome ($x_k = y_k$), the standard concentration index coincides algebraically with the finite-population Gini coefficient. On `nhanes_ncd` positive `pir` observations (`n = 4,777` after excluding missing income), `convey::svygini(~pir, des)` produces `0.65302694` (linearized SE `0.01666566`), while `survey_concentration_index(des, outcome = pir, wealth = pir, type = "CI")` produces `0.65302694` (linearized SE `0.01663716`): a point-estimate difference of `1.11e-16` (double-precision machine epsilon) and an SE difference of `2.85e-05` attributable solely to the choice between midpoint cumulative ranks `(2*cumsum(pw) - pw)` in \CRANpkg{SurveyNCD} versus step-end ranks `(2*cumsum(pw) - 1)` in \CRANpkg{convey}'s internal `CalcGini` helper.
+
+## Cross-package agreement and bootstrap variance verification
+
+Table \@ref(tab:tab-val-rineq) compares `survey_concentration_index()` across five adult outcomes in `ncd_survey` (`n = 2,054` complete-case subset) against `rineq::ci(..., rank_function = rineq::rank_gwt)` and a 1,000-replicate Rao--Wu scaled design bootstrap (`survey::as.svrepdesign(..., type = "subbootstrap", replicates = 1000)`). Point estimates agree within `1.8e-05` to `2.3e-04` (reflecting the finite-population $(N-1)/N$ covariance scaling convention inside `rineq`). Crucially, the v0.3.0 Deville linearized SE matches the 1,000-replicate design bootstrap within `0.001` across all five outcomes (`0.035` vs. `0.036` for hypertension, `0.056` vs. `0.056` for diabetes, `0.057` vs. `0.056` for depression, `0.028` vs. `0.027` for condition count, and `0.054` vs. `0.055` for multimorbidity). In contrast, `rineq` HC3 ignores multi-stage PSU clustering and underestimates standard errors on clustered outcomes such as condition count (`0.023` vs. `0.027`) and diabetes (`0.051` vs. `0.056`), while v0.2.0 `se_method = "fixed"` can both understate (`0.032` on hypertension) and overstate (`0.063` on depression) design uncertainty by treating $\hat{R}$ and $\hat{\mu}$ as known constants.
+
+Joint decomposition and `v0.4.0` Taylor-linearized estimators exhibit comparable accuracy against 500-replicate Rao--Wu bootstraps on `ncd_survey`: `survey_concentration_decomposition()` joint IF SEs match empirical bootstrap SEs across every determinant (`age`: `0.008` vs. `0.008`; `wealth_score`: `0.054` vs. `0.053`; `sexMale`: `0.002` vs. `0.002`; `residenceUrban`: `0.018` vs. `0.018`), while `survey_concentration_diff()`, `mm_patterns()` $O/E$, and `survey_adjusted_prevalence()` margins/`aPD` agree within `0.000`--`0.004` (Table \@ref(tab:tab-val-v040)).
+
+```{r tab-val-v040}
+tab_vv4 <- utils::read.csv("tables/validation_v040_raw.csv", check.names = FALSE)
+rj_table(
+  tab_vv4,
+  caption = "Analytical influence-function / delta-method standard errors vs. 500-replicate Rao--Wu design bootstrap standard errors for new v0.4.0 estimators on ncd_survey.",
+  align = c("l", "r", "r", "r"),
+  font_size = 8
+)
+```
+
+```{r tab-val-rineq}
+tab_vr <- utils::read.csv("tables/tab_validation_rineq.csv", check.names = FALSE)
+rj_table(
+  tab_vr,
+  caption = "External validation on ncd_survey (n = 2,054): standard concentration index parity with rineq::ci() (using opt-in midpoint rank_gwt) and comparison of v0.3.0 Deville linearized SEs against v0.2.0 fixed-rank SEs, 1,000-replicate Rao--Wu bootstrap SEs, and rineq HC3 SEs.",
+  align = c("l", "r", "r", "r", "r", "r", "r"),
+  font_size = 7.5,
+  scale_down = TRUE
+)
+```
+
+## Tie-ordering invariance
+
+To test stability under tied socioeconomic measures, Table \@ref(tab:tab-val-ties) permutes observation row order 25 times before estimating the multimorbidity concentration index over `wealth_quintile` in `ncd_survey` and the diabetes concentration index over `pir` (which has 838 exact ties at `5.00`) in `nhanes_ncd`. Under its default `rank_wt` function, `rineq 0.3.0` (matching the retired `0.1.0` prototype) varies across permutations by `0.0180` (`0.011` to `0.029`) on discrete wealth quintiles and by `0.0096` (`-0.015` to `-0.005`) on NHANES `pir`---nearly doubling the magnitude of the point estimate depending purely on arbitrary row sorting. Because \CRANpkg{SurveyNCD} averages cumulative weights across tie blocks before computing ranks and influence sums, its permutation spread is identically zero on both datasets.
+
+```{r tab-val-ties}
+tab_vt <- utils::read.csv("tables/tab_validation_ties.csv", check.names = FALSE)
+rj_table(
+  tab_vt,
+  caption = "Permutation sensitivity across 25 random row-order shuffles on tied socioeconomic rankings (wealth_quintile in ncd_survey; poverty-income ratio with 838 ties at 5.00 in nhanes_ncd).",
+  align = c("l", "l", "r", "r", "r"),
+  font_size = 8
+)
+```
+
+## Finite-sample Monte Carlo simulation
+
+Finally, we draw 1,000 independent stratified two-stage cluster samples mimicking the structure of `ncd_survey` and `child_anthro` (`12` strata, `10` PSUs per stratum, informative weight heterogeneity, `max/min = 14.7`) from the known superpopulation truth and compare three inference strategies: full complex-design inference via \CRANpkg{SurveyNCD}, weights-only estimation ignoring strata and PSU clustering, and naive unweighted independent-and-identically-distributed (`iid`) estimation.
+
+```{r tab-sim}
+tab_sm <- utils::read.csv("tables/tab_simulation.csv", check.names = FALSE)
+rj_table(
+  tab_sm,
+  caption = "Monte Carlo simulation across 1,000 stratified two-stage cluster replicates comparing full design-based SurveyNCD inference against weights-only (no strata/PSUs) and unweighted iid inference.",
+  align = c("l", "l", "r", "r", "r", "r", "r", "r", "r"),
+  font_size = 7,
+  scale_down = TRUE
+)
+```
+
+```{r fig-sim, out.width="92%", fig.cap="Empirical 95% confidence-interval coverage across 1,000 stratified cluster simulation replicates. Full design-based SurveyNCD inference falls within the Monte Carlo expectation band around 95% while weights-only and unweighted approaches exhibit undercoverage.", fig.alt="Dot plot showing empirical 95 percent confidence-interval coverage across 1,000 simulation replicates for five estimands under three inference strategies."}
+img_sm <- if (knitr::is_latex_output()) "figures/fig_simulation_coverage.pdf" else "figures/fig_simulation_coverage.png"
+knitr::include_graphics(img_sm)
+```
+
+As Table \@ref(tab:tab-sim) and Figure \@ref(fig:fig-sim) confirm, full design-based estimation achieves relative bias within `-0.3%` to `2.9%`, model-to-empirical SE ratios of `0.97` to `1.01`, and `93.4%`--`95.5%` empirical 95% coverage across all five estimands. Omitting strata and PSUs (`Weights only`) preserves unbiased point estimates but deflates standard errors (`SE ratio` down to `0.80`), eroding 95% coverage to `88.7%` (stunting) and `90.7%` (multimorbidity). Ignoring both design weights and clustering (`Unweighted, iid`) additionally biases point estimates (`20.0%` bias on condition-count inequality and `3.2%` on diabetes Erreygers CI) alongside severe undercoverage.
+
+# Limitations and future directions
+
+Several methodological and operational boundaries should inform applied interpretation:
+
+1. **Cross-sectional design, self-reported recall, and biomarker scope.** All estimators assume cross-sectional probability samples rather than longitudinal trajectories or causal treatment effects. While `recode_binary()` prevents sentinel misclassification and `mm_bounds()` quantifies non-response ignorance intervals without parametric assumptions, they cannot detect undiagnosed clinical disease absent measured biomarkers.
+2. **Multimorbidity definition and age-standardization assumptions.** `multimorbidity_index()` implements count-based and optionally FCI-weighted indices (`fci_items()` [@groll2005]), whose prevalence depends on threshold choice $c$ and questionnaire item scope; similarly, `mm_standardize()` renormalizes WHO reference weights whenever a subgroup omits reference age bands (issuing an explicit warning) and cannot extrapolate beyond observed strata.
+3. **Fixed-rank regression and linear-model decomposition.** While `survey_concentration_index()`, `survey_concentration_diff()`, and `survey_concentration_decomposition()` propagate rank and mean sampling uncertainty jointly via Deville influence functions, `survey_slope_index()` evaluates `SII` and `RII` with `survey::svyglm()` treating $\hat{R}_k$ as fixed, and `survey_concentration_decomposition()` evaluates a linear-in-parameters additive specification over listwise complete covariate rows (suggesting external multiple imputation pooled via Rubin's rules when item non-response is large).
+4. **Exploratory machine learning and non-smoothed choropleth mapping.** Optional utilities `survey_xgboost()`, `survey_shap()`, and `survey_map_indicator()` remain explicitly exploratory: case-weighted gradient boosting does not propagate finite-population PSU/stratum variance or identify causal effects, and `survey_map_indicator()` maps direct domain estimates rather than performing model-based small-area shrinkage as in \CRANpkg{sae} or \CRANpkg{SUMMER}.
+5. **Restricted national microdata access.** Reproducing the optional Bangladesh DHS 2022 and MICS7 2025 benchmarks requires separate data-provider authorization (`SURVEYNCD_BDHS_PATH` / `SURVEYNCD_MICS_PATH`), whereas all remaining empirical analyses and cross-package validations reproduce completely from bundled data.
+
+Planned extensions include doubly robust multiple-imputation wrappers (`survey::MIcombine()` integration), concentration-index decomposition extensions for generalized linear and two-part nonlinear models, and domain-level small-area Fay--Herriot shrinkage built directly upon design-based \CRANpkg{SurveyNCD} direct estimates.
+
+# Summary
+
+\CRANpkg{SurveyNCD} v0.4.0 connects complex-survey chronic disease harmonization, multimorbidity pattern inference, Manski non-response bounds, WHO direct age standardization, Graubard--Korn predictive margins, NCHS design reliability auditing, WHO/CIAF child growth assessment, and tie-invariant Deville influence-function inequality estimation within a single reproducible workflow anchored to \CRANpkg{survey}. Across official Bangladesh DHS 2022 and MICS7 2025 replications, public-domain NHANES 2017--2018 data, parity tests against \CRANpkg{convey} and \CRANpkg{rineq}, Rao--Wu design bootstraps, and 1,000-replicate cluster simulations, the package resolves tie-ordering sensitivity, propagates correlated design uncertainty across complex estimands, and delivers nominal confidence-interval coverage.
+
+# Acknowledgements and disclosures
+
+The author thanks Prof. Md. Atiqul Islam (Department of Statistics, Jagannath University) for academic mentorship; NIPORT and ICF (BDHS 2022), the Bangladesh Bureau of Statistics and UNICEF Bangladesh (MICS7 2025), NIPSOM, DGHS, and WHO (2018 STEPS report), and the U.S. National Center for Health Statistics (NHANES 2017--2018) for survey data and reference reports; and the maintainers of \CRANpkg{survey}, \CRANpkg{convey}, \CRANpkg{rineq}, and \CRANpkg{anthro} for foundational open-source methodological software. This research received no external grant funding; institutional support was provided by the Department of Statistics, Jagannath University, and StatAid Research Lab. During preparation of version 0.4.0 and this manuscript, an AI coding and writing assistant was used to help draft documentation, refactor test suites, and verify manuscript formatting; all mathematical derivations, package source code, simulation scripts, and empirical results were independently verified and remain the sole responsibility of the author. Package source code and full replication scripts are openly maintained at <https://github.com/StatAid-Research-Lab/SurveyNCD>.

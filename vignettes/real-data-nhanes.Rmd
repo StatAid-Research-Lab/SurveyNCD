@@ -1,9 +1,9 @@
 ---
-title: "Real data: high cholesterol in NHANES 2009-2010"
+title: "Real data: multimorbidity and health inequality in NHANES 2017-2018"
 author: "Sujon Mia - StatAid Research Lab"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Real data: high cholesterol in NHANES 2009-2010}
+  %\VignetteIndexEntry{Real data: multimorbidity and health inequality in NHANES 2017-2018}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -12,66 +12,105 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4)
 ```
 
-This vignette applies SurveyNCD to real survey data: the extract of the US
-National Health and Nutrition Examination Survey (NHANES) 2009-2010 that ships
-with the **survey** package. It has 8,591 participants with the real design
-variables (masked strata and PSUs, examination weights) and one health
-indicator:
-
-* `HI_CHOL`: total cholesterol of 240 mg/dL or more, from a blood test.
-
-It also includes age group, sex and race/ethnicity. The extract has no
-self-reported conditions or wealth variable, so it cannot show the
-multimorbidity or socioeconomic-inequality functions. Those are demonstrated
-on simulated data in `vignette("full-workflow")`. Here it shows the design
-handling, group-wise prevalence, age standardisation and tables on a real
-complex sample.
+This vignette applies **SurveyNCD** to real U.S. complex survey microdata:
+`nhanes_ncd`, a public-domain extract of 5,569 adults aged 20+ from the
+National Health and Nutrition Examination Survey (NHANES) 2017-2018 cycle.
+It contains masked primary sampling units (`sdmvpsu`), 15 strata (`sdmvstra`,
+giving 15 design degrees of freedom), 2-year interview weights (`wtint2yr`),
+the family poverty-income ratio (`pir`, top-coded at 5.00 with 838 exact ties),
+and eight self-reported doctor-diagnosed chronic conditions preserving raw
+questionnaire coding (`1` = Yes, `2` = No, `3` = Borderline diabetes in
+`dm_raw`, `9` = Don't know).
 
 ```{r}
 library(SurveyNCD)
 library(survey)
-data(nhanes, package = "survey")
 
-nh <- transform(
-  nhanes,
-  sex  = factor(RIAGENDR, 1:2, c("Male", "Female")),
-  race = factor(race, 1:4, c("Hispanic", "Non-Hispanic white",
-                              "Non-Hispanic black", "Other")),
-  age_group = factor(agecat, levels(agecat), c("0-19", "20-39", "40-59", "60+"))
+d <- nhanes_ncd
+d$htn    <- suppressWarnings(recode_binary(d$htn_raw,    yes = 1, no = 2))
+d$dm     <- suppressWarnings(recode_binary(d$dm_raw,     yes = 1, no = c(2, 3)))
+d$arth   <- suppressWarnings(recode_binary(d$arth_raw,   yes = 1, no = 2))
+d$asthma <- suppressWarnings(recode_binary(d$asthma_raw, yes = 1, no = 2))
+d$chd    <- suppressWarnings(recode_binary(d$chd_raw,    yes = 1, no = 2))
+d$angina <- suppressWarnings(recode_binary(d$angina_raw, yes = 1, no = 2))
+d$stroke <- suppressWarnings(recode_binary(d$stroke_raw, yes = 1, no = 2))
+d$copd   <- suppressWarnings(recode_binary(d$copd_raw,   yes = 1, no = 2))
+
+conds <- c("htn", "dm", "arth", "asthma", "chd", "angina", "stroke", "copd")
+labels <- c(
+  htn = "Hypertension", dm = "Diabetes", arth = "Arthritis",
+  asthma = "Asthma", chd = "Coronary heart disease",
+  angina = "Angina", stroke = "Stroke", copd = "COPD"
 )
-des <- svydesign(ids = ~SDMVPSU, strata = ~SDMVSTRA, weights = ~WTMEC2YR,
-                 nest = TRUE, data = nh)
+
+d <- multimorbidity_index(d, conditions = conds, na_action = "na")
+d$age_group <- cut(d$age, c(20, 40, 60, 85), right = FALSE,
+                   labels = c("20-39", "40-59", "60+"))
+
+des <- steps_design(d, psu = "sdmvpsu", strata = "sdmvstra", weight = "wtint2yr")
 ```
 
-## Prevalence with design-based confidence intervals
-
-`HI_CHOL` is missing for participants without a valid blood test. These are
-excluded by domain estimation, so the design is kept intact.
+## Design-based prevalence, patterns, and age standardisation
 
 ```{r}
-survey_prevalence(des, "HI_CHOL")
-ncd_table(des, "HI_CHOL", by = "race",
-          labels = c(HI_CHOL = "Total cholesterol >= 240 mg/dL"))
+ncd_table(des, c("htn", "dm", "arth", "asthma"), by = "sex", labels = labels)
+mm_prevalence(des)
+mm_bounds(des, conds)
 ```
 
-```{r, fig.alt = "Prevalence of high cholesterol by sex and age group with confidence intervals."}
-ggplot2::autoplot(survey_prevalence(des, "HI_CHOL", by = c("age_group", "sex")))
+Common co-occurring condition pairs and their observed-to-expected ratios:
+
+```{r, fig.alt = "Top co-occurring chronic condition pairs in NHANES 2017-2018."}
+pairs <- mm_patterns(des, conds, top = 6)
+pairs
+ggplot2::autoplot(pairs)
 ```
 
-## Age-standardised comparisons
-
-Crude prevalence differs between groups partly because their age structures
-differ. Direct standardisation to the WHO World Standard Population removes
-that difference. The NHANES age groups map onto the standard with breaks at
-0, 20, 40, 60 and 105 years.
+Direct age standardisation to the WHO World Standard Population (2000-2025)
+across racial/ethnic groups:
 
 ```{r}
-std <- who_standard_population(breaks = c(0, 20, 40, 60, 105),
-                               labels = c("0-19", "20-39", "40-59", "60+"))
-std
-mm_standardize(des, "HI_CHOL", age_group = "age_group", standard = std, by = "race")
+std <- who_standard_population(breaks = c(20, 40, 60, 85),
+                               labels = c("20-39", "40-59", "60+"))
+mm_standardize(des, c("htn", "dm"), age_group = "age_group",
+               standard = std, by = "race_eth")
 ```
 
-Compare the `crude` and `standardized` columns. Groups with younger age
-structures move up after standardisation, and groups with older ones move
-down.
+## Income-related inequality and factor decomposition
+
+Because `pir` is top-coded at 5.00 for high-income households, 838 respondents
+share the exact maximum rank. SurveyNCD assigns every tied member the common
+mid-point of their group's cumulative weight interval, so estimates never depend
+on row ordering.
+
+```{r}
+survey_concentration_index(des, outcome = dm, wealth = pir, type = "erreygers")
+survey_slope_index(des, outcome = dm, wealth = pir)
+```
+
+Decomposing income-related diabetes inequality (Erreygers index) into
+contributions from age, sex, race/ethnicity and income itself, with joint
+design-based linearized standard errors:
+
+```{r, fig.alt = "Factor contributions to income-related diabetes inequality in NHANES 2017-2018."}
+dec <- survey_concentration_decomposition(
+  des, dm ~ age + sex + race_eth + pir, wealth = pir, type = "erreygers"
+)
+dec
+ggplot2::autoplot(dec)
+```
+
+## Adjusted prevalence, correlated contrasts, and design audit
+
+Covariate-adjusted diabetes prevalence across race/ethnicity (`survey_adjusted_prevalence()`),
+correlated Erreygers index comparisons (`survey_concentration_diff()`), and NCHS-inspired
+cell reliability and Kish weight diagnostics (`survey_diagnostics()`):
+
+```{r, fig.alt = "Graubard-Korn adjusted diabetes prevalence across racial and ethnic groups in NHANES 2017-2018."}
+mg <- survey_adjusted_prevalence(des, dm ~ race_eth + age + sex + pir, group = "race_eth")
+mg
+ggplot2::autoplot(mg)
+
+survey_concentration_diff(des, dm, pir, by = "sex", type = "erreygers")
+survey_diagnostics(des, vars = c("htn", "dm"), by = "race_eth")
+```

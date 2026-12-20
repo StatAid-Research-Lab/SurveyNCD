@@ -7,7 +7,9 @@
 survey_slope_index(design, outcome, wealth, conf.level = 0.95, by = NULL)
 }
 \arguments{
-\item{design}{A survey design object (\pkg{survey} or \pkg{srvyr}).}
+\item{design}{A survey design object (\code{survey.design} or \code{svyrep.design},
+including \code{\link[=dhs_design]{dhs_design()}}, \code{\link[=steps_design]{steps_design()}}, \code{\link[survey:svydesign]{survey::svydesign()}},
+\code{\link[survey:svrepdesign]{survey::svrepdesign()}} and \pkg{srvyr} designs).}
 
 \item{outcome}{Unquoted name of the health variable.}
 
@@ -35,8 +37,10 @@ log-link quasi-Poisson regression on \eqn{R}: the ratio of the outcome
 at the richest to the poorest end.
 }
 Both models are fitted with \code{\link[survey:svyglm]{survey::svyglm()}}, giving design-based
-confidence intervals. Values of SII above 0 (RII above 1) mean higher
-levels among richer people.
+confidence intervals that treat the estimated weighted fractional ranks
+\eqn{\hat{R}_i} as fixed regressors (unlike \code{\link[=survey_concentration_index]{survey_concentration_index()}},
+which linearizes rank estimation uncertainty). Values of SII above 0 (RII
+above 1) mean higher levels among richer people.
 }
 \examples{
 set.seed(1)

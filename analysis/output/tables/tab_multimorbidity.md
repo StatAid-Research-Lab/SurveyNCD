@@ -1,4 +1,4 @@
-Table: Design-based prevalence of multimorbidity (two or more of seven self-reported conditions) and mean number of conditions, from mm\_prevalence(). 346 of 2400 respondents with any `don't know' answer were excluded. True population values: multimorbidity 9.5\%, mean 0.48 conditions.
+Table: Design-based prevalence of multimorbidity (two or more of seven conditions) and mean condition count from mm\_prevalence(). 346 of 2400 respondents with any `don't know' answer were excluded. Population truth: 9.5\%, mean 0.48.
 
 |Characteristic  |Group        |    n| Multimorbidity % (95% CI)| Mean conditions (SE)|
 |:---------------|:------------|----:|-------------------------:|--------------------:|

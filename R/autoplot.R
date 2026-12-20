@@ -2,8 +2,9 @@
 #'
 #' `autoplot()` methods for the results of [survey_prevalence()],
 #' [mm_prevalence()], [survey_concentration_index()],
-#' [survey_concentration_curve()] and [mm_patterns()]. Each returns a
-#' `ggplot` object that can be modified with the usual \pkg{ggplot2} layers.
+#' [survey_concentration_curve()], [survey_concentration_decomposition()] and
+#' [mm_patterns()]. Each returns a `ggplot` object that can be modified with
+#' the usual \pkg{ggplot2} layers.
 #'
 #' @param object A result object from one of the functions above.
 #' @param ... Not used.
@@ -110,4 +111,41 @@ autoplot.surveyncd_patterns <- function(object, ...) {
     ggplot2::scale_x_continuous(labels = .pct) +
     ggplot2::labs(x = "Prevalence of combination (95% CI)", y = NULL) +
     (.theme_sncd())
+}
+
+#' @rdname autoplot.surveyncd
+#' @exportS3Method ggplot2::autoplot
+autoplot.surveyncd_decomp <- function(object, ...) {
+  df <- as.data.frame(object)
+  df$term <- factor(df$term, rev(df$term))
+  tp <- attr(object, "type")
+  ggplot2::ggplot(df, ggplot2::aes(x = .data$contribution, y = .data$term)) +
+    ggplot2::geom_vline(xintercept = 0, colour = "grey50", linetype = "dashed") +
+    ggplot2::geom_pointrange(ggplot2::aes(xmin = .data$lower, xmax = .data$upper),
+                             colour = .pal3[1]) +
+    ggplot2::labs(x = paste0("Contribution to ", tp, " (95% CI)"), y = NULL) +
+    (.theme_sncd())
+}
+
+#' @rdname autoplot.surveyncd
+#' @exportS3Method ggplot2::autoplot
+autoplot.surveyncd_margins <- function(object, ...) {
+  df <- as.data.frame(object)
+  df$group <- factor(df$group, df$group)
+  p <- ggplot2::ggplot(df, ggplot2::aes(x = .data$group, y = .data$estimate)) +
+    ggplot2::geom_pointrange(ggplot2::aes(ymin = .data$lower, ymax = .data$upper),
+                             colour = .pal3[1]) +
+    ggplot2::labs(
+      x = NULL,
+      y = if (isTRUE(attr(object, "is_proportion"))) {
+        "Model-adjusted prevalence (95% CI)"
+      } else {
+        "Model-adjusted mean (95% CI)"
+      }
+    ) +
+    (.theme_sncd())
+  if (isTRUE(attr(object, "is_proportion"))) {
+    p <- p + ggplot2::scale_y_continuous(labels = .pct)
+  }
+  p
 }

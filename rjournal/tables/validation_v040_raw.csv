@@ -1,0 +1,5 @@
+"Estimand","Estimate","Analytical IF SE","500-rep Rao-Wu Boot SE"
+"survey_concentration_diff(): HTN Erreygers (Urban - Rural)","0.104","0.047","0.049"
+"mm_patterns(): Comorbid HTN + DM O/E ratio","2.477","0.299","0.303"
+"survey_adjusted_prevalence(): Urban adjusted HTN margin","0.179","0.015","0.015"
+"survey_adjusted_prevalence(): Urban vs. Rural aPD","0.016","0.022","0.022"

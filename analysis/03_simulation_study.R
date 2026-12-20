@@ -1,19 +1,27 @@
 # Monte Carlo study: repeated samples from the known simulated population.
+# Evaluates SurveyNCD v0.3.0 (exact influence-function linearized SE + design
+# t degrees of freedom) against weights-only and unweighted iid analyses.
 # Run from the package root:  Rscript analysis/03_simulation_study.R [reps]
-# Default 1000 replicates (about 5 minutes on one core); results cached.
 source("analysis/00_helpers.R")
 source("data-raw/simulate_survey.R")
 
 args <- commandArgs(trailingOnly = TRUE)
 REPS <- if (length(args)) as.integer(args[1]) else 1000L
-cache <- file.path(out_dir, sprintf("simulation_results_%d.rds", REPS))
+cache <- file.path(out_dir, sprintf("simulation_results_v030_%d.rds", REPS))
 
 pop   <- simulate_population(seed = 20261010)
 truth <- population_truth(pop)
-# true stunting concentration index (children, ranked by household wealth)
+
+# True diabetes Erreygers CI and stunting standard CI in the finite population (mid-ranks)
+ad <- pop$households; oa <- order(ad$wealth_score); ya <- ad$diabetes[oa]
+rla <- rle(ad$wealth_score[oa]); ends_a <- cumsum(rla$lengths); lo_a <- c(0, ends_a[-length(ends_a)])
+Ra <- rep((lo_a + ends_a) / (2 * length(ya)), rla$lengths)
+truth$ci_erreygers_dm <- 4 * (2 * mean((ya - mean(ya)) * (Ra - 0.5)))
+
 ch <- pop$children; o <- order(ch$wealth_score); y <- as.numeric(ch$haz[o] < -2)
-N <- length(y); R <- (seq_len(N) - 0.5) / N
-truth$ci_stunting <- 2 / mean(y) * mean((y - mean(y)) * (R - mean(R)))
+rlc <- rle(ch$wealth_score[o]); ends_c <- cumsum(rlc$lengths); lo_c <- c(0, ends_c[-length(ends_c)])
+R <- rep((lo_c + ends_c) / (2 * length(y)), rlc$lengths)
+truth$ci_stunting <- 2 / mean(y) * mean((y - mean(y)) * (R - 0.5))
 
 one_rep <- function(i) {
   hh <- draw_sample(pop, seed = 10000 + i)
@@ -23,31 +31,38 @@ one_rep <- function(i) {
     a[[sub("_raw", "", v)]] <- suppressWarnings(recode_binary(a[[v]], yes = 1, no = 2))
   a$dep <- suppressWarnings(recode_binary(a$dep_raw, yes = "Yes", no = "No"))
   sc <- multimorbidity_index(a, c("htn", "dm", "arth", "asthma", "angina", "stroke", "dep"), na_action = "na")
-  sc <- sc[!is.na(sc$mm_n_conditions), ]; sc$one <- 1
+  sc$one <- 1
   st <- who_anthro_score(k$hw70, "stunting")
-  k$stunted <- as.numeric(st %in% levels(st)[1:2]); k <- k[!is.na(st), ]; k$one <- 1
+  k$stunted <- ifelse(is.na(st), NA_real_, as.numeric(st %in% c("Severe stunting", "Moderate stunting")))
+  k$one <- 1
 
   mk <- function(dat, m) switch(m,
     design       = svydesign(ids = ~psu, strata = ~stratum, weights = ~wt, data = dat, nest = TRUE),
     weights_only = svydesign(ids = ~1, weights = ~wt, data = dat),
     naive        = svydesign(ids = ~1, weights = ~one, data = dat))
+
   out <- list()
   for (m in c("design", "weights_only", "naive")) {
-    p <- switch(m,
-      design       = suppressMessages(mm_prevalence(sc, ids = "psu", strata = "stratum", weights = "wt")),
-      weights_only = suppressMessages(mm_prevalence(sc, weights = "wt")),
-      naive        = suppressMessages(mm_prevalence(sc, weights = "one")))
-    cA <- survey_concentration_index(mk(sc, m), outcome = mm_n_conditions, wealth = wealth_score)
-    kd <- mk(k, m)
-    sp <- svyciprop(~stunted, kd, method = "logit"); spci <- attr(sp, "ci")
-    cK <- survey_concentration_index(kd, outcome = stunted, wealth = wealth_score)
-    out[[m]] <- data.frame(rep = i, method = m,
+    ad_des <- mk(sc, m)
+    kd_des <- mk(k, m)
+    p  <- suppressMessages(mm_prevalence(ad_des))
+    cM <- survey_concentration_index(ad_des, outcome = mm_n_conditions, wealth = wealth_score,
+                                     type = "CI", se_method = "linearized")
+    cD <- survey_concentration_index(ad_des, outcome = dm, wealth = wealth_score,
+                                     type = "erreygers", se_method = "linearized")
+    sp <- survey_prevalence(kd_des, "stunted")
+    cK <- survey_concentration_index(kd_des, outcome = stunted, wealth = wealth_score,
+                                     type = "CI", se_method = "linearized")
+
+    out[[m]] <- data.frame(
+      rep = i, method = m,
       estimand = c("Multimorbidity prevalence", "CI: number of conditions",
-                   "Stunting prevalence", "CI: stunting"),
-      est = c(p$prevalence, cA$Concentration_Index, as.numeric(sp), cK$Concentration_Index),
-      se  = c(p$prevalence_se, cA$Standard_Error, as.numeric(SE(sp)), cK$Standard_Error),
-      lo  = c(p$prevalence_lower, cA$Lower_CI, spci[1], cK$Lower_CI),
-      hi  = c(p$prevalence_upper, cA$Upper_CI, spci[2], cK$Upper_CI))
+                   "Erreygers CI: diabetes", "Stunting prevalence", "CI: stunting"),
+      est = c(p$prevalence, cM$Concentration_Index, cD$Concentration_Index, sp$estimate, cK$Concentration_Index),
+      se  = c(p$prevalence_se, cM$Standard_Error, cD$Standard_Error, sp$se, cK$Standard_Error),
+      lo  = c(p$prevalence_lower, cM$Lower_CI, cD$Lower_CI, sp$lower, cK$Lower_CI),
+      hi  = c(p$prevalence_upper, cM$Upper_CI, cD$Upper_CI, sp$upper, cK$Upper_CI)
+    )
   }
   do.call(rbind, out)
 }
@@ -63,6 +78,7 @@ if (file.exists(cache)) {
 
 tv <- c(`Multimorbidity prevalence` = truth$multimorbidity,
         `CI: number of conditions`  = truth$ci_conditions,
+        `Erreygers CI: diabetes`    = truth$ci_erreygers_dm,
         `Stunting prevalence`       = truth$stunting,
         `CI: stunting`              = truth$ci_stunting)
 res$truth <- tv[res$estimand]
@@ -92,7 +108,7 @@ tab_sim <- data.frame(
   `Coverage %` = sprintf("%.1f", 100 * agg$coverage),
   check.names = FALSE)
 save_tab(tab_sim, "tab_simulation",
-         sprintf("Monte Carlo evaluation over %d independent samples drawn with the same stratified two-stage design from one simulated population (142,133 adults; 64,169 children). Coverage of nominal 95\\%% intervals (Monte Carlo SE about 0.7 points). SE ratio = mean estimated SE / empirical SE.", REPS),
+         sprintf("Monte Carlo evaluation over %d independent samples from the synthetic population (142,133 adults; 64,169 children) using SurveyNCD v0.3.0 (exact linearized SEs and design t degrees of freedom). Monte Carlo SE of coverage is ~0.7 points.", REPS),
          align = "llrrrrrrr")
 
 p5 <- ggplot(agg, aes(100 * coverage, estimand, colour = Method)) +
@@ -107,7 +123,7 @@ p5 <- ggplot(agg, aes(100 * coverage, estimand, colour = Method)) +
        caption = sprintf("%d simulated samples. Grey band: Monte Carlo range expected if coverage were exactly 95%%.", REPS)) +
   guides(colour = guide_legend(nrow = 1)) +
   theme_paper()
-save_fig(p5, "fig_simulation_coverage", height = 3.4)
+save_fig(p5, "fig_simulation_coverage", height = 3.7)
 writeLines(sprintf("replicates=%d runtime_minutes=%.2f", REPS, attr(res, "runtime_min")),
            file.path(out_dir, "simulation_runtime.txt"))
 message("Simulation study done.")

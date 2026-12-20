@@ -55,6 +55,10 @@ NULL
 
 .build_design <- function(data, psu, strata, weight, weight_scale, ...) {
   if (!is.data.frame(data)) stop("`data` must be a data frame.", call. = FALSE)
+  if (!is.numeric(weight_scale) || length(weight_scale) != 1L ||
+      is.na(weight_scale) || !is.finite(weight_scale) || weight_scale <= 0) {
+    stop("`weight_scale` must be a single positive finite number.", call. = FALSE)
+  }
   need <- c(psu, strata, weight)
   miss <- setdiff(need, names(data))
   if (length(miss) > 0) {
@@ -62,13 +66,15 @@ NULL
          ". Set the `psu`, `strata` and `weight` arguments to the names used in your file.",
          call. = FALSE)
   }
-  w <- as.numeric(data[[weight]]) / weight_scale
+  w <- as.numeric(.strip_labelled(data[[weight]])) / weight_scale
   bad <- is.na(w) | w <= 0
   if (any(bad)) {
     message(sum(bad), " row(s) with a missing or non-positive weight were dropped.")
     data <- data[!bad, , drop = FALSE]
     w <- w[!bad]
   }
+  data[[psu]] <- .strip_labelled(data[[psu]])
+  if (!is.null(strata)) data[[strata]] <- .strip_labelled(data[[strata]])
   data$.surveyncd_weight <- w
   survey::svydesign(
     ids     = stats::as.formula(paste0("~`", psu, "`")),

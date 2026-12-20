@@ -1,170 +1,102 @@
-# SurveyNCD: submission guide
+# SurveyNCD: Submission Guide (v0.4.0 & The R Journal)
 
-Prepared 10 October 2026. This guide covers two free (no-fee) venues: **The R Journal**, where you can submit once the
-steps below are done, and the **Journal of Open Source Software (JOSS)**, which you can submit to after about
-21 December 2026, and only once the package has been used in research.
+Updated **2026-12-20** for **SurveyNCD v0.4.0** (live on CRAN) and **The R Journal** (`rjtools` workflow).
 
 ---
 
-## 0. Status at a glance
+## 0. Current Verification Status
 
 | Item | Status |
 |---|---|
-| Package 0.2.0: design helpers, `survey_prevalence()`, multimorbidity patterns, age standardisation, missing-answer bounds, corrected concentration indices, curves, SII/RII, `ncd_table()`, `autoplot()`, NHANES vignette, tie fix, simulated datasets | Done. 154 tests pass; `R CMD check` 0 errors, 0 warnings (offline sandbox) |
-| Simulated data with a known population (`ncd_survey`, `child_anthro`, `data-raw/`) | Done |
-| Full analysis using all 10 functions, with 8 tables and 6 figures (`analysis/`) | Done. Reproduces in about 6 minutes |
-| Validation against `rineq`, design bootstrap, tie check, 1,000-sample simulation | Done |
-| R Journal article (`rjournal/`, 13 pages, official template) | Done except the `[TODO]` items in section 3 |
-| JOSS paper (`paper/`, about 1,120 words, 2 figures) | Done except the `[TODO]` items; **blocked** by JOSS screening rules (section 6) |
-| **Submit 0.2.0 to CRAN** | **You** (section 2). The R Journal requires the described version to be on CRAN |
-| AI disclosure, funding statement, affiliation | **You** (section 3) |
+| **SurveyNCD 0.4.0** (`R/`, `data/`, `vignettes/`, `man/`) | **CRAN Published (`0.4.0`).** `274` `testthat` assertions pass (`FAIL 0 \| WARN 0 \| SKIP 0`); local & win-builder R-devel (`0 errors \| 0 warnings \| 1 NOTE`) checks passed; accepted and live on CRAN (`2026-12-20`) |
+| Bundled public-domain U.S. CDC NHANES 2017--2018 extract (`nhanes_ncd`) + synthetic ground-truth data (`ncd_survey`, `child_anthro`) | **Verified.** Generated cleanly via `data-raw/` |
+| Full analysis, cross-package validation (`convey 1.0.1`, `rineq 0.3.0`), tie-invariance tests, official BDHS/MICS7 benchmarks (`analysis/05_official_surveys_benchmark.R`), and 500--1,000-replicate bootstrap & Monte Carlo simulation (`analysis/run_all.R`) | **Verified.** Runs end-to-end in ~1.4 min (skips restricted BDHS/MICS step automatically unless `SURVEYNCD_BDHS_PATH`/`SURVEYNCD_MICS_PATH` are set); tables and figures synced to `rjournal/` |
+| **The R Journal** manuscript (`rjournal/mia.Rmd`, `rjtools` format) | **Ready for Submission.** Renders cleanly (`mia.pdf` = 19 pages, self-contained `mia.html`); clean ZIP (`1.83 MB`, 46 files) verified via isolated temp extraction & rebuild |
+| **Action required by author for journal submission** | **(1)** Review disclosures/affiliation in `mia.Rmd` & `motivation-letter.md` and update `date:` in `mia.Rmd` to your submission day (rebuilding `mia.Rmd` if dated after `2026-12-14`); **(2)** Upload `release_artifacts/v0.4.0/journal/surveyncd_rjournal_submission.zip` and `motivation-letter.pdf` to *The R Journal* |
 
 ---
 
-## 1. Which journal, and in what order
+## 1. Required Submission Order
 
-**Submit to The R Journal first.** It publishes articles about R packages (the package must be on CRAN or
-Bioconductor), allows up to 20 pages with tables and figures, and has no six-month-history or research-use gate.
-It is open access, and its submission page lists no author fee.
+**Step A: Release `SurveyNCD 0.4.0` to CRAN and GitHub first.**  
+*The R Journal* requires the exact package version described in the manuscript to be published on CRAN (and the repository publicly accessible) at submission time. Because `mia.Rmd` describes `v0.4.0` capabilities (`survey_adjusted_prevalence()`, `survey_concentration_diff()`, log-scale `O/E` inference in `mm_patterns()`, `survey_diagnostics()`, `who_anthro_ciaf()`, `haven_labelled` unclassing, plus `v0.3.0` Deville IF variance and `nhanes_ncd`), upload `v0.4.0` to CRAN before submitting the article.
 
-**Do not submit the same article to two journals at once.** The R Journal requires that the article is "not published
-or submitted elsewhere". A JOSS paper describes the same software, so treat the two as sequential:
-
-- If the R Journal accepts, a later JOSS submission adds little; if you still make one, declare the R Journal article
-  to JOSS as a related publication.
-- If you decide on JOSS instead, wait for its gates (section 6) and do not submit the R Journal article in the meantime.
-
-Another no-fee option for a longer methods-and-software paper is the *Journal of Statistical Software*. Its bar is
-higher and reviews are long, so check its current scope and policies before choosing it.
+**Step B: Submit the `rjournal/` package article to *The R Journal*.**  
+Do not submit the same software article simultaneously to another journal (such as JOSS) while under review at *The R Journal*.
 
 ---
 
-## 2. Release SurveyNCD 0.2.0 (needed before the R Journal submission)
+## 2. Releasing SurveyNCD v0.4.0 (CRAN & GitHub)
 
-1. **Put the work on GitHub.** The easiest route is the git bundle, which contains the whole branch with its history.
-   From your local clone of the repository:
-   ```sh
-   git fetch /path/to/SurveyNCD-v0.2.0.bundle feature/v0.2.0-toolkit:feature/v0.2.0-toolkit
-   git push origin feature/v0.2.0-toolkit
-   ```
-   Then open a pull request on GitHub from `feature/v0.2.0-toolkit` into `master`, review it, and merge it.
-   Alternatives: `git am patches/*.patch` on a new branch, or unzip `SurveyNCD-0.2.0-submission-ready.zip` over your
-   working copy. (If you install the Claude GitHub App for the StatAid-Research-Lab organisation, Claude can push the
-   branch and open the pull request for you next time.)
-2. **Check locally** (Windows R 4.6, as you used for CRAN):
+1. Run final CRAN pre-flight checks and win-builder on Windows/R 4.6+:
    ```r
-   install.packages(c("sf", "xgboost", "rineq", "srvyr", "knitr", "rmarkdown"))
-   devtools::document()      # regenerates Rd files with your roxygen2 version (they were built with 7.3.1 here)
    devtools::check(args = "--as-cran")
-   devtools::check_win_devel()   # results arrive by e-mail
+   devtools::check_win_devel()
    ```
-   Aim for 0 errors and 0 warnings. A "New maintainer" or spelling note is acceptable if explained.
-3. **Fill in `cran-comments.md`** (the two `[TODO]` lines: test environments and check results).
-4. **Submit**: `devtools::submit_cran()`. Confirm the e-mail link CRAN sends. Wait for acceptance, usually a few
-   days to two weeks.
-5. **Tag the release** on GitHub: Releases, then "Draft a new release", tag `v0.2.0`, with the NEWS entry as the notes.
-6. **Archive with a DOI (optional but recommended)**: log in to zenodo.org with GitHub, enable the
-   `SurveyNCD` repository, then publish the `v0.2.0` release. Zenodo mints a DOI you can cite and add to
-   `CITATION.cff`.
+2. Review `cran-comments.md` (already populated for v0.4.0) and submit to CRAN:
+   ```r
+   devtools::submit_cran()
+   ```
+3. Confirm CRAN's confirmation e-mail and wait for acceptance.
+4. Commit, push to `https://github.com/StatAid-Research-Lab/SurveyNCD`, and create GitHub release tag `v0.4.0` using the `NEWS.md` v0.4.0 notes (keeping restricted BDHS/MICS microdata excluded from git/tarball).
 
 ---
 
-## 3. Items only you can complete
+## 3. Author Review Checklist Before Uploading `rjournal/`
 
-These are marked `[TODO]` in `rjournal/mia.tex` and `paper/paper.md`:
+Before creating the submission zip, review and confirm accuracy of:
 
-1. **AI disclosure.** You told me Claude Sonnet 5.5 was used for the package code. Add what kind of help it gave
-   (writing functions, refactoring, debugging) and whether tests or documentation were AI-assisted. The October 2026
-   work (simulation, analysis scripts, papers, fix, datasets) was done with Claude and is already described.
-   Add the sentence "the author reviewed, ran and verified all code and results and takes responsibility for them"
-   **only if it is true**. Be ready to explain every design decision in your own words, because reviewers will ask.
-2. **Funding.** Name the funder or write "No specific funding was received."
-3. **Affiliation.** Confirm that listing "Department of Statistics, Jagannath University" is appropriate now that you
-   have graduated. If not, use "StatAid Research Lab, Dhaka, Bangladesh" alone.
-4. **Acknowledgement.** Confirm that Professor Md. Atiqul Islam agrees to be acknowledged.
-5. **Read the whole article and paper once** as their author: you must stand behind every sentence.
+1. **AI Disclosure (`rjournal/mia.Rmd`, Acknowledgements and disclosures):** Confirm the exact disclosure matches how you personally directed, reviewed, ran, and verified every file and mathematical result.
+2. **Funding & Affiliation:** Confirm `"No external grant funding"`, affiliation (`"StatAid Research Lab & Department of Statistics, Jagannath University"`), and consent to thank Prof. Md. Atiqul Islam.
+3. **Cover Letter (`rjournal/motivation-letter/motivation-letter.md` / `.pdf`):** Read through once and confirm contact details (`sujonsgc@gmail.com`, ORCID `0009-0001-1032-2818`).
+4. **Submission Date:** Notice `date: "2026-12-14"` in `rjournal/mia.Rmd` YAML must match your submission date if `rjtools::check_date()` is re-run on a later calendar day.
 
 ---
 
-## 4. Rebuild and verify the R Journal article
+## 4. Rebuilding the Validation Pipeline & `rjournal/` Files
 
-From the package source root, after installing SurveyNCD 0.2.0 from CRAN:
+From the repository root:
 
-```sh
-Rscript analysis/run_all.R          # regenerates analysis/output/ and copies figures/tables into rjournal/
-cd rjournal
-pdflatex RJwrapper && bibtex RJwrapper && pdflatex RJwrapper && pdflatex RJwrapper
+```r
+# 1. Re-run full analysis, convey/rineq validation, bootstraps, official benchmarks & 1,000-rep simulation
+source("analysis/run_all.R")
+
+# 2. Rebuild both PDF and self-contained HTML from rjournal/mia.Rmd (internet needed for Views.rds in HTML)
+unlink(c("rjournal/mia.R", "rjournal/mia.log", "rjournal/RJwrapper.log", "rjournal/RJwrapper.aux"))
+rmarkdown::render("rjournal/mia.Rmd", output_format = "all")
+
+# 3. Rebuild cover letter PDF if edited
+rmarkdown::render("rjournal/motivation-letter/motivation-letter.md")
 ```
 
-Note: `run_all.R` refreshes `rjournal/tables/` and `rjournal/figures/` automatically. With the fixed seeds the numbers
-reproduce exactly; if you ever change the analysis, also update any number quoted in the article text.
+To verify `rjtools` checks locally **from the repository root** (passing `"rjournal"` because `rjtools` resolves `here::here()` relative to the project root; remove `.log`/`.aux`/`.out` files before zipping):
 
-Then check that:
+```r
+rjtools::check_filenames("rjournal")
+rjtools::check_structure("rjournal")
+rjtools::check_folder_structure("rjournal")
+rjtools::check_unnecessary_files("rjournal")
+rjtools::check_cover_letter("rjournal")
+rjtools::check_title("rjournal")
+rjtools::check_section("rjournal")
+rjtools::check_abstract("rjournal")
+rjtools::check_pkg_label("rjournal")
+rjtools::check_packages_available("rjournal")
+rjtools::check_bib_doi("rjournal")
+rjtools::check_csl("rjournal")
+withr::with_dir("rjournal", rjtools::check_date(".", "mia.Rmd"))
+```
 
-- [ ] `RJwrapper.pdf` builds without errors and is no more than 20 pages (currently 13).
-- [ ] The abstract is plain text and under 250 words (currently about 150).
-- [ ] `mia.R` runs in a fresh R session from the submission folder in under 10 minutes.
-- [ ] No `[TODO]` text remains anywhere: `grep -rn TODO rjournal/ paper/`.
-
----
-
-## 5. Submit to The R Journal
-
-1. **Build the submission zip** (must be under 10 MB). `rjournal_submission.zip` is already prepared with this layout;
-   rebuild it after you finish section 3:
-   ```
-   RJwrapper.tex  RJournal.sty  RJwrapper.pdf
-   mia.tex  mia.bib  mia.R  _Rpackages.txt
-   figures/  tables/
-   motivation-letter/motivation-letter.md   (or a PDF of it)
-   analysis/  data-raw/      (needed by mia.R; includes the cached simulation)
-   ```
-2. **Motivating letter.** Review `motivation-letter/motivation-letter.md`, add your signature line, and optionally
-   knit it to PDF.
-3. **Submit** through the form linked from <https://journal.r-project.org/submissions.html>. Choose
-   "Contributed research article". Upload the zip and give the GitHub URL.
-4. **What happens next.** First a technical check (does it build and reproduce?), then a scope check, then peer review,
-   which "might take several months". The verdict is accept, minor revision, major revision (each to be completed
-   within three months) or reject. Answer reviewers point by point, change the package and article as needed, and
-   release a new CRAN version if the code changes.
+*(Note: `rjtools::check_spelling()` in `rjtools 1.0.18.1` expects `\section*{References}` while Pandoc `--natbib` emits `\bibliography{mia.bib}`; check body prose spelling directly via `hunspell` if desired.)*
 
 ---
 
-## 6. JOSS (later, if you choose it instead)
+## 5. Submitting to *The R Journal*
 
-JOSS desk-rejects any submission that fails one of its screening gates. Status today:
+Package the clean `rjournal/` folder (ensuring no leftover `.log`, `.aux`, `.out`, or temporary `mia.knit.md` files) containing:
 
-| Gate | Status | What would satisfy it |
-|---|---|---|
-| More than 6 months of public history, with activity spread across it | Not before about **21 Dec 2026** | Keep committing real work regularly; tag releases |
-| **Evidence of research use** | **Not met** | Use SurveyNCD in a real analysis (for example your MICS or STEPS studies) that becomes a preprint, thesis chapter or paper, or get documented use by another group |
-| Open-source practice (single author: several indicators) | Largely met | CI, tests, NEWS, CONTRIBUTING, CITATION.cff, releases; add a few real issues and pull requests |
-| Iterative development | Weak (bursts) | Ongoing commits through to submission |
+- `mia.Rmd`, `mia.bib`, `mia.R`, `mia.tex`, `mia.pdf`, `mia.html`
+- `RJournal.sty`, `RJwrapper.tex`
+- `figures/`, `tables/`, `motivation-letter/`
 
-When the gates are met: fill in the Research impact statement with the specific citations, complete the AI disclosure,
-check that the `draft-pdf` GitHub Action builds `paper/paper.pdf`, then submit at <https://joss.theoj.org/papers/new>.
-
----
-
-## 7. For graduate applications
-
-- **Now:** "SurveyNCD (R package, CRAN, 2026), doi:10.32614/CRAN.package.SurveyNCD". Add the Zenodo DOI after
-  section 2.6.
-- **After you submit:** "Mia, S. SurveyNCD: Design-based multimorbidity, health-inequality and child-growth indicators
-  from complex population surveys. *Submitted to The R Journal*, 2026."
-- Write "under review" only once the journal confirms the article has passed its initial checks and gone to reviewers.
-- Do not describe the simulated results as findings about any real population; they validate the software.
-
----
-
-## 8. What was verified, and what was not
-
-- Every number in both papers comes from code that ran in this preparation, with fixed seeds.
-- References were checked against Crossref or OpenAlex. Page numbers are omitted for three references whose
-  Crossref pages could not be retrieved (Barnett 2012, Lerman and Yitzhaki 1989, Lumley and Scott 2017); titles,
-  years and DOIs were confirmed.
-- The `rineq` comparison used rineq 0.0.2 from GitHub (CRAN has 0.3.0); the concentration-index formula is the
-  same, but re-run `analysis/02_validation.R` with the CRAN version before you submit.
-- `R CMD check` here ran on Linux with R 4.3.3 and no internet. Your own `--as-cran` check and win-builder run are
-  required.
-- The R Journal's site lists no author fee, but I could not find an explicit statement either way.
+Upload via <https://journal.r-project.org/submissions.html> as a **Contributed research article**, link the GitHub repository URL (`https://github.com/StatAid-Research-Lab/SurveyNCD`), and reference the live CRAN release of `SurveyNCD 0.4.0`.

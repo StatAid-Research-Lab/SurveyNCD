@@ -65,6 +65,9 @@ multimorbidity_index <- function(data,
   if (!is.data.frame(data)) {
     stop("`data` must be a data frame.", call. = FALSE)
   }
+  if (!is.character(conditions) || length(conditions) < 1L) {
+    stop("`conditions` must be a non-empty character vector of column names.", call. = FALSE)
+  }
 
   missing_cols <- setdiff(conditions, names(data))
   if (length(missing_cols) > 0) {
@@ -76,6 +79,7 @@ multimorbidity_index <- function(data,
   }
 
   cond_df <- data[, conditions, drop = FALSE]
+  for (nm in conditions) cond_df[[nm]] <- .strip_labelled(cond_df[[nm]])
 
   is_numeric <- vapply(cond_df, is.numeric, logical(1))
   if (!all(is_numeric)) {
@@ -105,10 +109,11 @@ multimorbidity_index <- function(data,
   if (is.null(weights)) {
     w <- stats::setNames(rep(1, length(conditions)), conditions)
   } else {
-    if (is.null(names(weights)) || !all(conditions %in% names(weights))) {
+    if (!is.numeric(weights) || is.null(names(weights)) ||
+        !all(conditions %in% names(weights)) || any(is.na(weights[conditions]))) {
       stop(
-        "`weights` must be a named numeric vector with one entry for ",
-        "every name in `conditions`.",
+        "`weights` must be a named numeric vector without NAs covering every ",
+        "name in `conditions`.",
         call. = FALSE
       )
     }

@@ -17,15 +17,17 @@ and sampling weights.
 \details{
 A typical analysis has four steps:
 \enumerate{
-\item \strong{Design}: \code{\link[=dhs_design]{dhs_design()}}, \code{\link[=mics_design]{mics_design()}}, \code{\link[=steps_design]{steps_design()}}
-(or any \pkg{survey}/\pkg{srvyr} design).
+\item \strong{Design & audit}: \code{\link[=dhs_design]{dhs_design()}}, \code{\link[=mics_design]{mics_design()}},
+\code{\link[=steps_design]{steps_design()}} (or any \pkg{survey}/\pkg{srvyr} design), and
+\code{\link[=survey_diagnostics]{survey_diagnostics()}} for Kish UWE and NCHS reliability checks.
 \item \strong{Clean and score}: \code{\link[=recode_binary]{recode_binary()}}, \code{\link[=multimorbidity_index]{multimorbidity_index()}},
-\code{\link[=fci_items]{fci_items()}}, \code{\link[=who_anthro_score]{who_anthro_score()}}.
-\item \strong{Estimate}: \code{\link[=survey_prevalence]{survey_prevalence()}}, \code{\link[=mm_prevalence]{mm_prevalence()}},
-\code{\link[=mm_standardize]{mm_standardize()}} with \code{\link[=who_standard_population]{who_standard_population()}}, \code{\link[=mm_patterns]{mm_patterns()}},
-\code{\link[=mm_bounds]{mm_bounds()}}.
+\code{\link[=fci_items]{fci_items()}}, \code{\link[=who_anthro_score]{who_anthro_score()}}, \code{\link[=who_anthro_ciaf]{who_anthro_ciaf()}}.
+\item \strong{Estimate & standardize}: \code{\link[=survey_prevalence]{survey_prevalence()}}, \code{\link[=mm_prevalence]{mm_prevalence()}},
+\code{\link[=survey_adjusted_prevalence]{survey_adjusted_prevalence()}}, \code{\link[=mm_standardize]{mm_standardize()}} with
+\code{\link[=who_standard_population]{who_standard_population()}}, \code{\link[=mm_patterns]{mm_patterns()}}, \code{\link[=mm_bounds]{mm_bounds()}}.
 \item \strong{Inequality}: \code{\link[=survey_concentration_index]{survey_concentration_index()}},
-\code{\link[=survey_concentration_curve]{survey_concentration_curve()}}, \code{\link[=survey_slope_index]{survey_slope_index()}}.
+\code{\link[=survey_concentration_diff]{survey_concentration_diff()}}, \code{\link[=survey_concentration_curve]{survey_concentration_curve()}},
+\code{\link[=survey_concentration_decomposition]{survey_concentration_decomposition()}}, \code{\link[=survey_slope_index]{survey_slope_index()}}.
 }
 Results can be reported with \code{\link[=ncd_table]{ncd_table()}} and plotted with \code{autoplot()}.
 \code{\link[=survey_map_indicator]{survey_map_indicator()}}, \code{\link[=survey_xgboost]{survey_xgboost()}}, \code{\link[=survey_shap]{survey_shap()}} and

@@ -2,18 +2,18 @@ url: https://github.com/StatAid-Research-Lab/SurveyNCD
 template:
   bootstrap: 5
 reference:
-  - title: Survey designs
-    contents: [dhs_design, mics_design, steps_design]
+  - title: Survey designs & diagnostics
+    contents: [dhs_design, mics_design, steps_design, survey_diagnostics]
   - title: Cleaning and scoring
-    contents: [recode_binary, multimorbidity_index, fci_items, who_anthro_score]
-  - title: Prevalence and multimorbidity
-    contents: [survey_prevalence, mm_prevalence, mm_standardize, who_standard_population, mm_patterns, mm_bounds]
-  - title: Inequality
-    contents: [survey_concentration_index, survey_concentration_curve, survey_slope_index]
+    contents: [recode_binary, multimorbidity_index, fci_items, who_anthro_score, who_anthro_ciaf]
+  - title: Prevalence, margins, and multimorbidity
+    contents: [survey_prevalence, mm_prevalence, survey_adjusted_prevalence, mm_standardize, who_standard_population, mm_patterns, mm_bounds]
+  - title: Inequality and decomposition
+    contents: [survey_concentration_index, survey_concentration_diff, survey_concentration_curve, survey_concentration_decomposition, survey_slope_index]
   - title: Reporting
     contents: [ncd_table, autoplot.surveyncd]
-  - title: Example data
-    contents: [ncd_survey, child_anthro]
+  - title: Datasets
+    contents: [ncd_survey, child_anthro, nhanes_ncd]
   - title: Experimental
     contents: [survey_map_indicator, survey_xgboost, survey_shap, plot_shap_summary]
   - title: Internal

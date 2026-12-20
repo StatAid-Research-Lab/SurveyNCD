@@ -11,11 +11,14 @@ survey_concentration_index(
   conf.level = 0.95,
   type = c("CI", "generalized", "erreygers", "wagstaff"),
   bounds = NULL,
-  by = NULL
+  by = NULL,
+  se_method = c("linearized", "fixed")
 )
 }
 \arguments{
-\item{design}{A survey design object (\pkg{survey} or \pkg{srvyr}).}
+\item{design}{A survey design object (\code{survey.design} or \code{svyrep.design},
+including \code{\link[=dhs_design]{dhs_design()}}, \code{\link[=steps_design]{steps_design()}}, \code{\link[survey:svydesign]{survey::svydesign()}},
+\code{\link[survey:svrepdesign]{survey::svrepdesign()}} and \pkg{srvyr} designs).}
 
 \item{outcome}{Unquoted name of the health variable.}
 
@@ -32,6 +35,10 @@ binary.}
 
 \item{by}{Optional character vector of grouping columns; ranks are
 computed within each group.}
+
+\item{se_method}{Variance estimation method: \code{"linearized"} (default,
+accounts for estimated \eqn{\hat{\mu}} and \eqn{\hat{R}_i}) or \code{"fixed"}
+(Kakwani convenient regression treating ranks and mean as fixed).}
 }
 \value{
 A tibble of class \code{surveyncd_ci} with any \code{by} columns,
@@ -42,8 +49,9 @@ A tibble of class \code{surveyncd_ci} with any \code{by} columns,
 Computes the concentration index of a health variable across a
 socioeconomic ranking (for example a wealth score), with design-based
 standard errors, confidence intervals and p-values that account for
-stratification and clustering. The standard, generalized, Erreygers and
-Wagstaff indices are available.
+stratification, clustering, post-stratification/calibration and replicate
+weights. The standard, generalized, Erreygers and Wagstaff indices are
+available.
 }
 \details{
 The standard concentration index is
@@ -54,23 +62,40 @@ cumulative weight distribution (Lerman and Yitzhaki 1989). Respondents
 tied on the ranking variable share the mid-point of their tied group's
 interval, so results do not depend on the order of the data.
 
-Each index is the slope \eqn{\beta} of the "convenient regression" of
-Kakwani, Wagstaff and van Doorslaer (1997),
-\eqn{2\sigma_R^2 \, h(y_i) = \alpha + \beta R_i + \varepsilon_i}, fitted
-with \code{\link[survey:svyglm]{survey::svyglm()}} so that its standard error is design-based. With
-bounds \eqn{a \le y \le b} (O'Donnell et al. 2016):
+With bounds \eqn{a \le y \le b} (O'Donnell et al. 2016):
 \itemize{
-\item \code{"CI"} (standard): \eqn{h(y) = y/\mu}.
-\item \code{"generalized"}: \eqn{h(y) = y}, giving \eqn{\mu C}.
-\item \code{"erreygers"}: \eqn{h(y) = 4y/(b - a)}, giving
-\eqn{4\mu C/(b-a)} (Erreygers 2009).
-\item \code{"wagstaff"}: \eqn{h(y) = (b - a)y/((b - \mu)(\mu - a))}, giving
-\eqn{(b-a)\mu C/((b-\mu)(\mu-a))}; for binary outcomes \eqn{C/(1-\mu)}
-(Wagstaff 2005).
+\item \code{"CI"} (standard): \eqn{C = GC / \mu}, where \eqn{GC = 2\,\mathrm{cov}_w(y_i, R_i)}.
+\item \code{"generalized"}: \eqn{GC = \mu C}.
+\item \code{"erreygers"}: \eqn{C_E = 4\,GC / (b - a)} (Erreygers 2009).
+\item \code{"wagstaff"}: \eqn{C_W = (b - a)\,GC / ((b - \mu)(\mu - a))}; for
+binary outcomes \eqn{C / (1 - \mu)} (Wagstaff 2005).
 }
 For bounded outcomes such as binary indicators the Erreygers or Wagstaff
-index is usually preferred. The standard error treats the ranks and
-\eqn{\mu} as fixed.
+index is usually preferred.
+
+Two variance estimators are provided via \code{se_method}:
+\itemize{
+\item \code{"linearized"} (default): evaluates the complex-design variance of
+the exact tie-aware influence function (Deville 1999; Kakwani et al.
+1997) via \code{\link[survey:svymean]{survey::svymean()}}, propagating sampling uncertainty from
+the outcome mean \eqn{\hat{\mu}} and the cumulative-weight ranks
+\eqn{\hat{R}_i} as well as the design structure. For unit \eqn{k}, the
+generalized influence variable is
+\eqn{u_k^{(GC)} = y_k(2R_k - 1) - 2Q_k + \hat{\mu} - 2\,\widehat{GC}},
+where \eqn{Q_k} is the weighted cumulative outcome share at tie-group
+mid-points, and the chain rule gives the corresponding linearized
+variable for \code{"CI"}, \code{"erreygers"} and \code{"wagstaff"}. Works seamlessly on
+Taylor, calibrated and replicate-weight (\code{svyrep.design}) objects.
+\item \code{"fixed"}: fits the convenient regression of Kakwani, Wagstaff and
+van Doorslaer (1997),
+\eqn{2\sigma_R^2 \, h(y_i) = \alpha + \beta R_i + \varepsilon_i}, with
+\code{\link[survey:svyglm]{survey::svyglm()}}, treating \eqn{\hat{R}_i} and \eqn{\hat{\mu}} as
+fixed.
+}
+Confidence intervals and p-values use a Student's \eqn{t} reference
+distribution with design degrees of freedom \code{survey::degf(design)} (falling
+back to normal quantiles when degrees of freedom are non-positive or
+infinite).
 }
 \examples{
 set.seed(42)
@@ -92,6 +117,14 @@ Kakwani, N., Wagstaff, A., & van Doorslaer, E. (1997). Socioeconomic
 inequalities in health: Measurement, computation, and statistical inference.
 \emph{Journal of Econometrics}, 77(1), 87-103.
 \doi{10.1016/S0304-4076(96)01807-6}
+
+Deville, J.-C. (1999). Variance estimation for complex statistics and
+estimators: Linearization and residual techniques. \emph{Survey Methodology},
+25(2), 193-203.
+
+Lerman, R. I., & Yitzhaki, S. (1989). Improving the accuracy of estimates of
+Gini coefficients. \emph{Journal of Econometrics}, 42(1), 43-47.
+\doi{10.1016/0304-4076(89)90074-2}
 
 Erreygers, G. (2009). Correcting the concentration index.
 \emph{Journal of Health Economics}, 28(2), 504-515.

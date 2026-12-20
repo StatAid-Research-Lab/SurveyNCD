@@ -7,6 +7,8 @@
 \alias{autoplot.surveyncd_ci}
 \alias{autoplot.surveyncd_curve}
 \alias{autoplot.surveyncd_patterns}
+\alias{autoplot.surveyncd_decomp}
+\alias{autoplot.surveyncd_margins}
 \title{Plot SurveyNCD results with ggplot2}
 \usage{
 \method{autoplot}{surveyncd_prevalence}(object, ...)
@@ -18,6 +20,10 @@
 \method{autoplot}{surveyncd_curve}(object, ...)
 
 \method{autoplot}{surveyncd_patterns}(object, ...)
+
+\method{autoplot}{surveyncd_decomp}(object, ...)
+
+\method{autoplot}{surveyncd_margins}(object, ...)
 }
 \arguments{
 \item{object}{A result object from one of the functions above.}
@@ -30,8 +36,9 @@ A \code{ggplot} object.
 \description{
 \code{autoplot()} methods for the results of \code{\link[=survey_prevalence]{survey_prevalence()}},
 \code{\link[=mm_prevalence]{mm_prevalence()}}, \code{\link[=survey_concentration_index]{survey_concentration_index()}},
-\code{\link[=survey_concentration_curve]{survey_concentration_curve()}} and \code{\link[=mm_patterns]{mm_patterns()}}. Each returns a
-\code{ggplot} object that can be modified with the usual \pkg{ggplot2} layers.
+\code{\link[=survey_concentration_curve]{survey_concentration_curve()}}, \code{\link[=survey_concentration_decomposition]{survey_concentration_decomposition()}} and
+\code{\link[=mm_patterns]{mm_patterns()}}. Each returns a \code{ggplot} object that can be modified with
+the usual \pkg{ggplot2} layers.
 }
 \examples{
 d <- ncd_survey

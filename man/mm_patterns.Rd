@@ -19,21 +19,28 @@ mm_patterns(design, conditions, order = 2, top = NULL, level = 0.95)
 }
 \value{
 A data frame of class \code{surveyncd_patterns} with columns
-\code{combination}, \code{n}, \code{prevalence}, \code{se}, \code{lower}, \code{upper}, \code{expected} and
-\code{oe_ratio}, sorted by prevalence.
+\code{combination}, \code{n}, \code{prevalence}, \code{se}, \code{lower}, \code{upper}, \code{expected},
+\code{oe_ratio}, \code{oe_se}, \code{oe_lower}, \code{oe_upper}, and \code{oe_p} (log-scale
+delta-method standard error, confidence interval, and two-sided test of
+\eqn{H_0: O/E = 1} via Deville/Taylor influence functions), sorted by
+prevalence.
 }
 \description{
 Design-based prevalence of every pair (or triad, ...) of conditions, with
 the ratio of observed to expected prevalence. The expected prevalence is
 the product of the single-condition prevalences, i.e. what would be seen if
-the conditions occurred independently; ratios above 1 indicate conditions
-that cluster together.
+the conditions occurred independently under marginal independence. Ratios
+above 1 indicate excess co-occurrence relative to marginal independence
+(which reflects shared demographic, socioeconomic, or clinical determinants
+rather than proving biological or causal interaction).
 }
 \details{
 A respondent counts towards a combination only if all of its conditions
 are answered; combinations are estimated by domain estimation on those
 respondents. Single-condition prevalences for the expected value are each
-estimated on respondents who answered that condition.
+estimated on respondents who answered that condition. Individual unadjusted
+two-sided p-values (\code{oe_p}) test \eqn{H_0: O/E = 1}; apply
+\code{\link[stats:p.adjust]{stats::p.adjust()}} when evaluating many combinations simultaneously.
 }
 \examples{
 d <- ncd_survey

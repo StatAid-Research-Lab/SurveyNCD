@@ -1,0 +1,1 @@
+convey_est=0.65302694 sncd_est=0.65302694 diff_est=1.11e-16 | convey_se=0.01666566 sncd_se=0.01663716 diff_se=2.85e-05

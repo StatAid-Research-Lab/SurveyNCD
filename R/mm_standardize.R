@@ -114,16 +114,22 @@ mm_standardize <- function(design, vars, age_group, standard, by = NULL, level =
       f <- .formula(v)
       crude <- as.numeric(survey::svymean(f, d))
       lv <- levels(droplevels(d$variables$.sncd_age[.design_weights(d) > 0]))
+      dropped_ag <- setdiff(names(std), lv)
+      if (length(dropped_ag) > 0L) {
+        warning("Subgroup omits standard age group(s): ", paste(dropped_ag, collapse = ", "),
+                "; remaining standard weights were renormalized to sum to 1.", call. = FALSE)
+      }
       w <- std[lv] / sum(std[lv])
       d2 <- d[d$variables$.sncd_age %in% lv & .design_weights(d) > 0, ]
       d2 <- .set_var(d2, ".sncd_age", factor(as.character(d2$variables$.sncd_age), levels = lv))
       sd <- survey::svystandardize(d2, by = ~.sncd_age, over = ~1, population = unname(w))
       m <- survey::svymean(f, sd)
       est <- as.numeric(m); se <- as.numeric(survey::SE(m))
-      z <- stats::qnorm(1 - (1 - level) / 2)
+      dc_crit <- .design_crit(sd, level)
       .bind_key(g$key, data.frame(
         indicator = v, n = sum(.design_weights(d) > 0), crude = crude,
-        standardized = est, se = se, lower = est - z * se, upper = est + z * se,
+        standardized = est, se = se,
+        lower = est - dc_crit$crit * se, upper = est + dc_crit$crit * se,
         stringsAsFactors = FALSE))
     }))
   }

@@ -2,13 +2,15 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 type: software
 title: "SurveyNCD: Survey-Weighted Analysis of Self-Reported Health Indicators"
-version: 0.2.0
+version: 0.4.0
 license: MIT
 abstract: >-
-  Design-based analysis of self-reported health indicators from complex population
-  surveys (WHO STEPS, DHS, MICS): multimorbidity scoring, prevalence, concentration
-  index, anthropometric categorisation, mapping, and exploratory survey-weighted
-  gradient boosting with SHAP.
+  Design-based analysis of self-reported health indicators, multimorbidity, and
+  socioeconomic health inequality from complex population surveys (WHO STEPS,
+  DHS, MICS, NHANES): Deville influence-function concentration indices and
+  factor decomposition, correlated domain contrasts, Graubard-Korn predictive
+  margins, design reliability diagnostics, WHO/CIAF anthropometry, and
+  exploratory gradient boosting with SHAP.
 authors:
   - family-names: Mia
     given-names: Sujon

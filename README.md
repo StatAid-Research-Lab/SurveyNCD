@@ -42,11 +42,11 @@ answers, estimate, then report.
 
 | Step | Functions |
 |---|---|
-| **1. Design** | `dhs_design()`, `mics_design()`, `steps_design()`: the correct design from each programme's standard variable names (or any `survey`/`srvyr` design) |
-| **2. Clean and score** | `recode_binary()` (1/2/9 or text codes to 0/1/NA), `multimorbidity_index()` (condition count, adjustable threshold), `fci_items()`, `who_anthro_score()` (DHS-coded child z-scores) |
-| **3. Estimate** | `survey_prevalence()` (any binary indicators, several grouping variables), `mm_prevalence()`, `mm_standardize()` with `who_standard_population()` (age standardisation), `mm_patterns()` (pairs and triads, observed/expected), `mm_bounds()` ("don't know" sensitivity bounds) |
-| **4. Inequality** | `survey_concentration_index()` (standard, generalized, Erreygers, Wagstaff; by group), `survey_concentration_curve()`, `survey_slope_index()` (SII and RII) |
-| **Report** | `ncd_table()` (publication-ready table), `autoplot()` methods for every result |
+| **1. Design & audit** | `dhs_design()`, `mics_design()`, `steps_design()`: build designs from programme-specific names (or pass any `survey`/`srvyr` design); `survey_diagnostics()`: Kish UWE, lonely PSUs, `n_eff`, NCHS reliability flags |
+| **2. Clean and score** | `recode_binary()` (1/2/9 or labelled codes to 0/1/NA), `multimorbidity_index()` (condition count, adjustable threshold), `fci_items()`, `who_anthro_score()` (DHS & MICS child z-scores + flags), `who_anthro_ciaf()` (Svedberg-Nandy 7-group CIAF) |
+| **3. Estimate & standardize** | `survey_prevalence()`, `mm_prevalence()`, `survey_adjusted_prevalence()` (Graubard-Korn predictive margins, `aPD`, `aPR`), `mm_standardize()` + `who_standard_population()` (WHO age standardisation), `mm_patterns()` (pairs/triads with log-scale `O/E` SEs and *p*-values), `mm_bounds()` ("don't know" sensitivity bounds) |
+| **4. Inequality** | `survey_concentration_index()` (standard, generalized, Erreygers, Wagstaff with Deville influence-function variance), `survey_concentration_diff()` (correlated-domain / two-outcome contrasts), `survey_concentration_decomposition()` (joint-SE Wagstaff-van Doorslaer-Watanabe decomposition), `survey_concentration_curve()`, `survey_slope_index()` (SII and RII) |
+| **Report** | `ncd_table()` (publication-ready table), `autoplot()` methods for every analytical result |
 | *Experimental* | `survey_map_indicator()`, `survey_xgboost()`, `survey_shap()`, `plot_shap_summary()` |
 
 All variance estimation is done by the [survey](https://CRAN.R-project.org/package=survey) package, so every standard error reflects strata, clusters and weights. Each estimator is tested against an independent calculation.
@@ -84,20 +84,23 @@ des <- dhs_design(ir_data)    # PSU v021, strata v023, weight v005 / 1e6
 
 ## Example data and a complete worked analysis
 
-Two **simulated** datasets ship with the package so that every function can be tried
-immediately: `ncd_survey` (2,400 adults, STEPS-style raw codes, 12 strata, 120 PSUs,
-unequal weights) and `child_anthro` (1,034 children with DHS-coded z-scores). They are
-drawn from a known synthetic population (`data-raw/`), so estimates can be checked
-against the truth. Regions are fictitious.
+Three documented datasets ship with the package so every function can be run
+immediately: two **simulated** datasets (`ncd_survey`, 2,400 adults, STEPS-style
+raw codes, 12 strata, 120 PSUs, unequal weights; `child_anthro`, 1,034 children
+with DHS-coded z-scores) drawn from a known synthetic population (`data-raw/`),
+and `nhanes_ncd`, a real public-domain extract of 5,569 adults aged 20+ from
+U.S. CDC NHANES 2017-2018.
 
 ```r
-vignette("full-workflow", package = "SurveyNCD")   # simulated data, every function
-vignette("real-data-nhanes", package = "SurveyNCD") # real NHANES 2009-2010 data
+vignette("full-workflow", package = "SurveyNCD")   # simulated data, full workflow
+vignette("real-data-nhanes", package = "SurveyNCD") # real NHANES 2017-2018 data
 ```
 
 The repository's `analysis/` folder reproduces every table and figure in the papers
-describing the package, including a 1,000-sample simulation study of bias and
-confidence-interval coverage (`Rscript analysis/run_all.R`).
+describing the package, including cross-package parity against `convey` and
+`rineq`, 500--1,000-replicate Rao-Wu bootstraps, a 1,000-sample Monte Carlo
+simulation study (`Rscript analysis/run_all.R`), and optional external
+replications on authorized local BDHS 2022 and MICS7 2025 files (`analysis/05_official_surveys_benchmark.R`).
 
 ---
 
@@ -113,11 +116,14 @@ confidence-interval coverage (`Rscript analysis/run_all.R`).
 * `who_anthro_score()` categorises undernutrition tiers only (no overweight category).
 * The gradient-boosting module applies case weights only; it does not propagate strata
   and clusters into uncertainty and is not design-based inference.
-* Concentration-index standard errors treat the ranks as fixed; a design bootstrap gave
-  standard errors within about 11% in the validation study.
-* Validated on simulated data with a known population and against independent calculations,
-  and demonstrated on real NHANES data (`vignette("real-data-nhanes")`). Not yet benchmarked
-  against a published STEPS, DHS or MICS report.
+* `survey_concentration_index()` defaults to `se_method = "linearized"` (exact
+  Deville influence-function variance propagating rank and mean uncertainty); by
+  contrast, `survey_slope_index()` still treats weighted fractional ranks as fixed
+  regressors inside `svyglm()`.
+* Validated on simulated superpopulations (`data-raw/`), U.S. CDC NHANES 2017-2018
+  (`nhanes_ncd`), cross-package parity against `convey` and `rineq`, and external
+  Bangladesh DHS 2022 and MICS7 2025 replications (restricted microdata not bundled;
+  reported alongside published WHO STEPS 2018 summary benchmarks in the manuscript).
 
 ---
 
@@ -134,7 +140,7 @@ citation("SurveyNCD")
   title = {SurveyNCD: Survey-Weighted Analysis of Self-Reported Health Indicators},
   author = {Sujon Mia},
   year = {2026},
-  note = {R package version 0.2.0},
+  note = {R package version 0.4.0},
   url = {https://CRAN.R-project.org/package=SurveyNCD},
   doi = {10.32614/CRAN.package.SurveyNCD}
 }

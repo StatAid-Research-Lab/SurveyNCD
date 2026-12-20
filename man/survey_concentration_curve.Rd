@@ -7,7 +7,9 @@
 survey_concentration_curve(design, outcome, wealth, by = NULL)
 }
 \arguments{
-\item{design}{A survey design object (\pkg{survey} or \pkg{srvyr}).}
+\item{design}{A survey design object (\code{survey.design} or \code{svyrep.design},
+including \code{\link[=dhs_design]{dhs_design()}}, \code{\link[=steps_design]{steps_design()}}, \code{\link[survey:svydesign]{survey::svydesign()}},
+\code{\link[survey:svrepdesign]{survey::svrepdesign()}} and \pkg{srvyr} designs).}
 
 \item{outcome}{Unquoted name of the health variable.}
 

@@ -58,6 +58,12 @@ survey_prevalence <- function(design, vars, by = NULL, level = 0.95,
   empty <- data.frame(n = n, estimate = NA_real_, se = NA_real_,
                       lower = NA_real_, upper = NA_real_, deff = NA_real_)
   if (n == 0) return(empty)
+  if (all(y[ok] == 0)) {
+    return(data.frame(n = n, estimate = 0, se = 0, lower = 0, upper = 0, deff = NA_real_))
+  }
+  if (all(y[ok] == 1)) {
+    return(data.frame(n = n, estimate = 1, se = 0, lower = 1, upper = 1, deff = NA_real_))
+  }
   dd <- d[!is.na(y), ]
   f <- .formula(v)
   p <- tryCatch(suppressWarnings(survey::svyciprop(f, dd, method = method, level = level)),

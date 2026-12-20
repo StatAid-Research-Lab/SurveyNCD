@@ -1,4 +1,4 @@
-Table: Self-reported prevalence of each condition in the simulated survey: design-based estimates (strata, clusters, weights; logit 95\% CI), unweighted sample percentages, the true value in the simulated population, and the design effect.
+Table: Self-reported condition prevalence in the simulated survey: design-based estimates from survey\_prevalence() (logit 95\% CI), unweighted percentages, true population values and Kish design effects.
 
 |Condition              | Don't know (n)| Design-based % (95% CI)| Unweighted %| Population truth %| Design effect|
 |:----------------------|--------------:|-----------------------:|------------:|------------------:|-------------:|

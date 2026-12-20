@@ -1,3 +1,59 @@
+# SurveyNCD 0.4.0
+
+## New features
+
+* **`survey_concentration_diff()`**: correlated-domain hypothesis test and
+  design-*t* confidence intervals for comparing concentration indices across
+  subpopulations (`by`) or between two outcomes (`outcome2`) on the same survey
+  sample, accounting for cross-domain covariance via stacked Deville influence
+  functions.
+* **`survey_adjusted_prevalence()`** and **`autoplot()`** method: complex-survey
+  multivariable predictive margins following Graubard and Korn (1999) and Bieler
+  et al. (2010), reporting confounder-adjusted prevalences, adjusted prevalence
+  differences (`aPD`), and adjusted prevalence ratios (`aPR`) with joint Taylor
+  influence-function SEs.
+* **Design-based $O/E$ inference in `mm_patterns()`**: returns log-scale
+  delta-method `oe_se`, `oe_lower`, `oe_upper`, and two-sided `oe_p` testing
+  co-occurrence departure from independence under full PSU/stratum clustering.
+* **`survey_diagnostics()`**: complex-design audit computing Kish's Unequal
+  Weighting Effect (`uwe`), weight dispersion, lonely-PSU strata, effective
+  sample sizes (`n_eff`), and NCHS Parker et al. (2017) Data Presentation
+  Standards cell-reliability flags.
+* **`who_anthro_ciaf()`** and MICS / `haven_labelled` hardening: adds the
+  Svedberg (2000) / Nandy et al. (2005) Composite Index of Anthropometric
+  Failure (`ciaf`, `maf`, and mutually exclusive `ciaf_group`); adds `flag` and
+  MICS sentinel (`99.9`, `99.96`--`99.99`) support to `who_anthro_score()`;
+  strips `haven_labelled` Stata/SPSS attributes cleanly in `recode_binary()`,
+  `who_anthro_score()`, and design constructors.
+
+# SurveyNCD 0.3.0
+
+## New features
+
+* **`survey_concentration_index()`**: now defaults to `se_method = "linearized"`,
+  computing design-based standard errors from the tie-aware influence function
+  (Deville 1999; Kakwani et al. 1997) via `survey::svymean()` so uncertainty
+  from the estimated outcome mean and cumulative-weight ranks is propagated
+  alongside stratification and clustering. The convenient-regression variance
+  remains available via `se_method = "fixed"`.
+* **Replicate-weight and calibrated designs**: `survey_concentration_index()` and
+  `survey_slope_index()` now accept `svyrep.design` objects (bootstrap, BRR,
+  jackknife) and calibrated/post-stratified `survey.design` objects cleanly.
+* **`survey_concentration_decomposition()`** and **`autoplot()`** method:
+  design-based Wagstaff-van Doorslaer-Watanabe (2003) factor decomposition for
+  standard, generalized, Erreygers and Wagstaff concentration indices, with
+  joint influence-function standard errors and factor confidence intervals.
+* **Finite design degrees of freedom**: `survey_concentration_index()`,
+  `survey_concentration_decomposition()`, `survey_slope_index()` and
+  `mm_standardize()` now use Student's *t* critical values and p-values with
+  `survey::degf(design)` when finite and positive, improving small-PSU interval
+  coverage.
+* **Real public-domain dataset `nhanes_ncd`**: 5,569 adults aged 20+ from the
+  U.S. CDC NHANES 2017-2018 cycle with masked strata, PSUs, interview/exam
+  weights, poverty-income ratio (`pir`, top-coded at 5.00), BMI and eight raw
+  self-reported chronic conditions (`1`/`2`/`3`/`9` codes), plus expanded
+  `vignette("real-data-nhanes")`.
+
 # SurveyNCD 0.2.0
 
 ## New features

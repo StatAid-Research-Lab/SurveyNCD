@@ -1,10 +1,7 @@
-Table: The simulated example datasets shipped with SurveyNCD.
+Table: Datasets shipped with SurveyNCD v0.3.0: two synthetic datasets drawn from a known population and one real public-domain U.S. NHANES 2017-2018 extract.
 
-|Item                                |        Value|
-|:-----------------------------------|------------:|
-|Adults (households)                 |         2400|
-|Children under 5                    |         1034|
-|Strata                              |           12|
-|Primary sampling units              |          120|
-|Weight range (normalised)           | 0.21 to 3.08|
-|Adults with any 'don't know' answer |  346 (14.4%)|
+|Dataset                              | Rows| Strata| PSUs| Weight ratio (max/min)|
+|:------------------------------------|----:|------:|----:|----------------------:|
+|ncd_survey (synthetic adults)        | 2400|     12|  120|                   14.7|
+|child_anthro (synthetic under-5)     | 1034|     12|  120|                   14.7|
+|nhanes_ncd (real CDC NHANES 2017-18) | 5569|     15|   30|                   99.3|

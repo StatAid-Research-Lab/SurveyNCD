@@ -11,15 +11,17 @@
 #' @details
 #' A typical analysis has four steps:
 #' \enumerate{
-#'   \item \strong{Design}: [dhs_design()], [mics_design()], [steps_design()]
-#'     (or any \pkg{survey}/\pkg{srvyr} design).
+#'   \item \strong{Design & audit}: [dhs_design()], [mics_design()],
+#'     [steps_design()] (or any \pkg{survey}/\pkg{srvyr} design), and
+#'     [survey_diagnostics()] for Kish UWE and NCHS reliability checks.
 #'   \item \strong{Clean and score}: [recode_binary()], [multimorbidity_index()],
-#'     [fci_items()], [who_anthro_score()].
-#'   \item \strong{Estimate}: [survey_prevalence()], [mm_prevalence()],
-#'     [mm_standardize()] with [who_standard_population()], [mm_patterns()],
-#'     [mm_bounds()].
+#'     [fci_items()], [who_anthro_score()], [who_anthro_ciaf()].
+#'   \item \strong{Estimate & standardize}: [survey_prevalence()], [mm_prevalence()],
+#'     [survey_adjusted_prevalence()], [mm_standardize()] with
+#'     [who_standard_population()], [mm_patterns()], [mm_bounds()].
 #'   \item \strong{Inequality}: [survey_concentration_index()],
-#'     [survey_concentration_curve()], [survey_slope_index()].
+#'     [survey_concentration_diff()], [survey_concentration_curve()],
+#'     [survey_concentration_decomposition()], [survey_slope_index()].
 #' }
 #' Results can be reported with [ncd_table()] and plotted with `autoplot()`.
 #' [survey_map_indicator()], [survey_xgboost()], [survey_shap()] and

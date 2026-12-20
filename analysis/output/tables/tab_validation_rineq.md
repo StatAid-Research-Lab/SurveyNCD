@@ -1,9 +1,9 @@
-Table: Concentration index (adults with complete answers on all seven conditions, n = 2054) from survey\_concentration\_index() compared with rineq::ci() (version 0.0.2) and with a 500-replicate design bootstrap that re-computes the fractional ranks in every replicate. The wealth score has 379 tied values; rineq ranks ties by row order while SurveyNCD gives tied respondents a common mid-rank, which explains the small differences; with ties broken the two agree to rounding error. rineq's standard error assumes independent observations and ignores strata and clusters.
+Table: Concentration index validation (n = 2,054): SurveyNCD v0.3.0 exact linearized SE vs v0.2.0 fixed-rank convenient-regression SE, a 1,000-replicate design bootstrap recomputing ranks and means in every replicate, and rineq 0.3.0 (rank\_gwt, linreg\_delta with HC3 robust SE ignoring strata and clusters).
 
-|Outcome              | SurveyNCD CI| rineq CI| Abs. diff. (ties)| Abs. diff. (no ties)| SE: SurveyNCD (design)| SE: bootstrap (design)| SE: rineq (iid)|
-|:--------------------|------------:|--------:|-----------------:|--------------------:|----------------------:|----------------------:|---------------:|
-|Hypertension         |        0.103|    0.103|           4.2e-05|              3.5e-16|                  0.032|                  0.033|           0.029|
-|Diabetes             |        0.320|    0.320|           1.9e-05|              1.7e-16|                  0.060|                  0.056|           0.044|
-|Depression           |       -0.194|   -0.194|           2.3e-05|              4.2e-16|                  0.063|                  0.057|           0.048|
-|Number of conditions |        0.025|    0.025|           2.4e-05|              9.4e-17|                  0.027|                  0.026|           0.020|
-|Multimorbidity       |        0.036|    0.036|           3.9e-05|              6.9e-18|                  0.054|                  0.052|           0.040|
+|Outcome              | SurveyNCD CI| rineq (rank_gwt) diff| SE: v0.3.0 linearized| SE: v0.2.0 fixed| SE: 1000-rep bootstrap| SE: rineq HC3 (iid)|
+|:--------------------|------------:|---------------------:|---------------------:|----------------:|----------------------:|-------------------:|
+|Hypertension         |        0.103|               7.4e-05|                 0.035|            0.032|                  0.036|               0.032|
+|Diabetes             |        0.320|               2.3e-04|                 0.056|            0.060|                  0.056|               0.051|
+|Depression           |       -0.194|               1.4e-04|                 0.057|            0.063|                  0.056|               0.057|
+|Number of conditions |        0.025|               1.8e-05|                 0.028|            0.027|                  0.027|               0.023|
+|Multimorbidity       |        0.036|               2.6e-05|                 0.054|            0.054|                  0.055|               0.048|

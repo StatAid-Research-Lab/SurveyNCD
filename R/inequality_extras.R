@@ -21,8 +21,8 @@
 #' @export
 survey_concentration_curve <- function(design, outcome, wealth, by = NULL) {
   .check_design(design)
-  design <- .set_var(design, ".sncd_y", as.numeric(rlang::eval_tidy(rlang::enquo(outcome), design$variables)))
-  design <- .set_var(design, ".sncd_x", as.numeric(rlang::eval_tidy(rlang::enquo(wealth), design$variables)))
+  design <- .set_var(design, ".sncd_y", as.numeric(.strip_labelled(rlang::eval_tidy(rlang::enquo(outcome), design$variables))))
+  design <- .set_var(design, ".sncd_x", as.numeric(.strip_labelled(rlang::eval_tidy(rlang::enquo(wealth), design$variables))))
   doms <- .domains(design, by)
   out <- do.call(rbind, lapply(doms, function(g) {
     v <- g$design$variables; w <- .design_weights(g$design)
@@ -54,8 +54,10 @@ survey_concentration_curve <- function(design, outcome, wealth, by = NULL) {
 #'     at the richest to the poorest end.
 #' }
 #' Both models are fitted with [survey::svyglm()], giving design-based
-#' confidence intervals. Values of SII above 0 (RII above 1) mean higher
-#' levels among richer people.
+#' confidence intervals that treat the estimated weighted fractional ranks
+#' \eqn{\hat{R}_i} as fixed regressors (unlike [survey_concentration_index()],
+#' which linearizes rank estimation uncertainty). Values of SII above 0 (RII
+#' above 1) mean higher levels among richer people.
 #'
 #' @inheritParams survey_concentration_index
 #' @return A data frame with any `by` columns, `n`, `SII`, `SII_lower`,
@@ -75,15 +77,22 @@ survey_concentration_curve <- function(design, outcome, wealth, by = NULL) {
 survey_slope_index <- function(design, outcome, wealth, conf.level = 0.95, by = NULL) {
   .check_design(design)
   old <- .lonely_adjust(); on.exit(options(old), add = TRUE)
-  design <- .set_var(design, ".sncd_y", as.numeric(rlang::eval_tidy(rlang::enquo(outcome), design$variables)))
-  design <- .set_var(design, ".sncd_x", as.numeric(rlang::eval_tidy(rlang::enquo(wealth), design$variables)))
-  z <- stats::qnorm(1 - (1 - conf.level) / 2)
+  design <- .set_var(design, ".sncd_y", as.numeric(.strip_labelled(rlang::eval_tidy(rlang::enquo(outcome), design$variables))))
+  design <- .set_var(design, ".sncd_x", as.numeric(.strip_labelled(rlang::eval_tidy(rlang::enquo(wealth), design$variables))))
   doms <- .domains(design, by)
   out <- do.call(rbind, lapply(doms, function(g) {
     d <- g$design; v <- d$variables; w <- .design_weights(d)
     keep <- !is.na(v$.sncd_y) & !is.na(v$.sncd_x) & w > 0
+    n_keep <- sum(keep)
+    if (n_keep == 0L) {
+      return(.bind_key(g$key, data.frame(
+        n = 0L, SII = NA_real_, SII_lower = NA_real_, SII_upper = NA_real_,
+        RII = NA_real_, RII_lower = NA_real_, RII_upper = NA_real_
+      )))
+    }
     dc <- d[keep, ]
-    dc <- .set_var(dc, ".sncd_R", .frac_rank(v$.sncd_x[keep], w[keep]))
+    dc <- .set_kept_var(d, dc, keep, ".sncd_R", .frac_rank(v$.sncd_x[keep], w[keep]))
+    dc_crit <- .design_crit(dc, conf.level)
     lin <- survey::svyglm(.sncd_y ~ .sncd_R, design = dc)
     b <- stats::coef(lin)[[".sncd_R"]]; s <- survey::SE(lin)[[".sncd_R"]]
     rel <- tryCatch(suppressWarnings(
@@ -93,9 +102,9 @@ survey_slope_index <- function(design, outcome, wealth, conf.level = 0.95, by = 
       rb <- stats::coef(rel)[[".sncd_R"]]; rs <- survey::SE(rel)[[".sncd_R"]]
     }
     .bind_key(g$key, data.frame(
-      n = nrow(dc$variables),
-      SII = b, SII_lower = b - z * s, SII_upper = b + z * s,
-      RII = exp(rb), RII_lower = exp(rb - z * rs), RII_upper = exp(rb + z * rs)))
+      n = n_keep,
+      SII = b, SII_lower = b - dc_crit$crit * s, SII_upper = b + dc_crit$crit * s,
+      RII = exp(rb), RII_lower = exp(rb - dc_crit$crit * rs), RII_upper = exp(rb + dc_crit$crit * rs)))
   }))
   rownames(out) <- NULL
   out

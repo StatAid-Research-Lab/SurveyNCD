@@ -1,16 +1,16 @@
-Table: Wealth-related concentration indices from survey\_concentration\_index() (ranking: continuous wealth score). Negative values: concentrated among poorer people; positive: among richer people. Design-based SEs account for strata and clusters.
+Table: Wealth-related concentration indices from survey\_concentration\_index() with tie-aware mid-ranks and exact linearized design-based SEs (Erreygers index for binary outcomes; standard CI for condition count).
 
-|Outcome                |Population |             CI (95% CI)|    SE|      p|    n|
-|:----------------------|:----------|-----------------------:|-----:|------:|----:|
-|Hypertension           |Adults     |    0.123 (0.065, 0.181)| 0.030| <0.001| 2308|
-|Diabetes               |Adults     |    0.314 (0.206, 0.421)| 0.055| <0.001| 2332|
-|Arthritis              |Adults     |  -0.083 (-0.168, 0.001)| 0.043|  0.052| 2362|
-|Asthma                 |Adults     |  -0.057 (-0.189, 0.076)| 0.068|  0.401| 2388|
-|Angina / heart disease |Adults     |   0.019 (-0.129, 0.166)| 0.075|  0.805| 2347|
-|Stroke                 |Adults     |  -0.199 (-0.503, 0.104)| 0.155|  0.198| 2366|
-|Depression             |Adults     | -0.153 (-0.266, -0.040)| 0.058|  0.008| 2328|
-|Number of conditions   |Adults     |   0.025 (-0.028, 0.079)| 0.027|  0.352| 2054|
-|Multimorbidity         |Adults     |   0.036 (-0.070, 0.142)| 0.054|  0.502| 2054|
-|Stunting               |Children   | -0.250 (-0.312, -0.188)| 0.032| <0.001| 1015|
-|Underweight            |Children   | -0.342 (-0.432, -0.252)| 0.046| <0.001| 1009|
-|Wasting                |Children   | -0.210 (-0.374, -0.046)| 0.084|  0.012| 1007|
+|Outcome                |Population |Index     |       Estimate (95% CI)| Linearized SE|      p|    n|
+|:----------------------|:----------|:---------|-----------------------:|-------------:|------:|----:|
+|Hypertension           |Adults     |Erreygers |    0.084 (0.043, 0.124)|         0.021| <0.001| 2308|
+|Diabetes               |Adults     |Erreygers |    0.090 (0.059, 0.121)|         0.016| <0.001| 2332|
+|Arthritis              |Adults     |Erreygers |  -0.035 (-0.070, 0.001)|         0.018|  0.054| 2362|
+|Asthma                 |Adults     |Erreygers |  -0.009 (-0.030, 0.012)|         0.011|  0.405| 2388|
+|Angina / heart disease |Adults     |Erreygers |   0.002 (-0.016, 0.021)|         0.009|  0.805| 2347|
+|Stroke                 |Adults     |Erreygers |  -0.006 (-0.016, 0.003)|         0.005|  0.201| 2366|
+|Depression             |Adults     |Erreygers | -0.040 (-0.069, -0.010)|         0.015|  0.009| 2328|
+|Number of conditions   |Adults     |Standard  |   0.025 (-0.029, 0.080)|         0.028|  0.357| 2054|
+|Multimorbidity         |Adults     |Erreygers |   0.014 (-0.027, 0.055)|         0.021|  0.501| 2054|
+|Stunting               |Children   |Erreygers | -0.304 (-0.385, -0.224)|         0.041| <0.001| 1015|
+|Underweight            |Children   |Erreygers | -0.250 (-0.320, -0.179)|         0.036| <0.001| 1009|
+|Wasting                |Children   |Erreygers | -0.063 (-0.113, -0.013)|         0.025|  0.014| 1007|

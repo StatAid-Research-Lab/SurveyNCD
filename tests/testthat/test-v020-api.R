@@ -120,8 +120,11 @@ test_that("concentration index types follow their closed forms", {
   expect_equal(g$Concentration_Index, mu * C, tolerance = 1e-10)
   expect_equal(e$Concentration_Index, 4 * mu * C, tolerance = 1e-10)
   expect_equal(w$Concentration_Index, C / (1 - mu), tolerance = 1e-10)
-  # identical z statistics: each index is a fixed rescaling of the same regression
-  expect_equal(g$p_value, base$p_value, tolerance = 1e-8)
+
+  # Under se_method = "fixed", each index is a fixed rescaling of the same regression
+  base_f <- survey_concentration_index(des, a, wealth, se_method = "fixed")
+  g_f <- survey_concentration_index(des, a, wealth, type = "generalized", se_method = "fixed")
+  expect_equal(g_f$p_value, base_f$p_value, tolerance = 1e-8)
   expect_error(survey_concentration_index(des, wealth, wealth, type = "erreygers"), "bounds")
 })
 

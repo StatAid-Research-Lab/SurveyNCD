@@ -63,6 +63,6 @@ des <- survey::svydesign(ids = ~psu, strata = ~stratum, weights = ~wt,
 std <- who_standard_population(breaks = c(18, 30, 45, 60, 70))
 mm_standardize(des, "htn", age_group = "age_group", standard = std, by = "sex")
 #>   indicator    sex    n     crude standardized         se     lower     upper
-#> 1       htn Female 1186 0.1647403    0.2025083 0.01474037 0.1736177 0.2313989
-#> 2       htn   Male 1122 0.1759783    0.2062249 0.02179429 0.1635089 0.2489410
+#> 1       htn Female 1186 0.1647403    0.2025083 0.01474037 0.1732903 0.2317262
+#> 2       htn   Male 1122 0.1759783    0.2062249 0.02179429 0.1630249 0.2494250
 ```

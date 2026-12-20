@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Real data: high cholesterol in NHANES 2009-2010 • SurveyNCD</title>
+<title>Real data: multimorbidity and health inequality in NHANES 2017-2018 • SurveyNCD</title>
 <script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Real data: high cholesterol in NHANES 2009-2010">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Real data: multimorbidity and health inequality in NHANES 2017-2018">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">SurveyNCD</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,7 @@
 <li><a class="dropdown-item" href="../articles/calculating-health-inequality.html">Calculating Health Inequality in Complex Surveys</a></li>
     <li><a class="dropdown-item" href="../articles/full-workflow.html">A complete analysis with SurveyNCD</a></li>
     <li><a class="dropdown-item" href="../articles/mapping-survey-indicators.html">Geospatial Mapping of Health Inequalities</a></li>
-    <li><a class="dropdown-item" href="../articles/real-data-nhanes.html">Real data: high cholesterol in NHANES 2009-2010</a></li>
+    <li><a class="dropdown-item" href="../articles/real-data-nhanes.html">Real data: multimorbidity and health inequality in NHANES 2017-2018</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -57,7 +57,7 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.png" class="logo" alt=""><h1>Real data: high cholesterol in NHANES 2009-2010</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>Real data: multimorbidity and health inequality in NHANES 2017-2018</h1>
                         <h4 data-toc-skip class="author">Sujon Mia -
 StatAid Research Lab</h4>
             
@@ -68,23 +68,18 @@ StatAid Research Lab</h4>
 
     
     
-<p>This vignette applies SurveyNCD to real survey data: the extract of
-the US National Health and Nutrition Examination Survey (NHANES)
-2009-2010 that ships with the <strong>survey</strong> package. It has
-8,591 participants with the real design variables (masked strata and
-PSUs, examination weights) and one health indicator:</p>
-<ul>
-<li>
-<code>HI_CHOL</code>: total cholesterol of 240 mg/dL or more, from a
-blood test.</li>
-</ul>
-<p>It also includes age group, sex and race/ethnicity. The extract has
-no self-reported conditions or wealth variable, so it cannot show the
-multimorbidity or socioeconomic-inequality functions. Those are
-demonstrated on simulated data in
-<code><a href="../articles/full-workflow.html">vignette("full-workflow")</a></code>. Here it shows the design
-handling, group-wise prevalence, age standardisation and tables on a
-real complex sample.</p>
+<p>This vignette applies <strong>SurveyNCD</strong> to real U.S. complex
+survey microdata: <code>nhanes_ncd</code>, a public-domain extract of
+5,569 adults aged 20+ from the National Health and Nutrition Examination
+Survey (NHANES) 2017-2018 cycle. It contains masked primary sampling
+units (<code>sdmvpsu</code>), 15 strata (<code>sdmvstra</code>, giving
+15 design degrees of freedom), 2-year interview weights
+(<code>wtint2yr</code>), the family poverty-income ratio
+(<code>pir</code>, top-coded at 5.00 with 838 exact ties), and eight
+self-reported doctor-diagnosed chronic conditions preserving raw
+questionnaire coding (<code>1</code> = Yes, <code>2</code> = No,
+<code>3</code> = Borderline diabetes in <code>dm_raw</code>,
+<code>9</code> = Don’t know).</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/StatAid-Research-Lab/SurveyNCD">SurveyNCD</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="http://r-survey.r-forge.r-project.org/survey/" class="external-link">survey</a></span><span class="op">)</span></span>
@@ -96,70 +91,217 @@ real complex sample.</p>
 <span><span class="co">#&gt; The following object is masked from 'package:graphics':</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;     dotchart</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">nhanes</span>, package <span class="op">=</span> <span class="st">"survey"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">nh</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/transform.html" class="external-link">transform</a></span><span class="op">(</span></span>
-<span>  <span class="va">nhanes</span>,</span>
-<span>  sex  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">RIAGENDR</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Male"</span>, <span class="st">"Female"</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  race <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">race</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Hispanic"</span>, <span class="st">"Non-Hispanic white"</span>,</span>
-<span>                              <span class="st">"Non-Hispanic black"</span>, <span class="st">"Other"</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  age_group <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">agecat</span>, <span class="fu"><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">agecat</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"0-19"</span>, <span class="st">"20-39"</span>, <span class="st">"40-59"</span>, <span class="st">"60+"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">d</span> <span class="op">&lt;-</span> <span class="va">nhanes_ncd</span></span>
+<span><span class="va">d</span><span class="op">$</span><span class="va">htn</span>    <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span><span class="fu"><a href="../reference/recode_binary.html">recode_binary</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">htn_raw</span>,    yes <span class="op">=</span> <span class="fl">1</span>, no <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">d</span><span class="op">$</span><span class="va">dm</span>     <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span><span class="fu"><a href="../reference/recode_binary.html">recode_binary</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">dm_raw</span>,     yes <span class="op">=</span> <span class="fl">1</span>, no <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">d</span><span class="op">$</span><span class="va">arth</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span><span class="fu"><a href="../reference/recode_binary.html">recode_binary</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">arth_raw</span>,   yes <span class="op">=</span> <span class="fl">1</span>, no <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">d</span><span class="op">$</span><span class="va">asthma</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span><span class="fu"><a href="../reference/recode_binary.html">recode_binary</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">asthma_raw</span>, yes <span class="op">=</span> <span class="fl">1</span>, no <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">d</span><span class="op">$</span><span class="va">chd</span>    <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span><span class="fu"><a href="../reference/recode_binary.html">recode_binary</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">chd_raw</span>,    yes <span class="op">=</span> <span class="fl">1</span>, no <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">d</span><span class="op">$</span><span class="va">angina</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span><span class="fu"><a href="../reference/recode_binary.html">recode_binary</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">angina_raw</span>, yes <span class="op">=</span> <span class="fl">1</span>, no <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">d</span><span class="op">$</span><span class="va">stroke</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span><span class="fu"><a href="../reference/recode_binary.html">recode_binary</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">stroke_raw</span>, yes <span class="op">=</span> <span class="fl">1</span>, no <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">d</span><span class="op">$</span><span class="va">copd</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span><span class="fu"><a href="../reference/recode_binary.html">recode_binary</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">copd_raw</span>,   yes <span class="op">=</span> <span class="fl">1</span>, no <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">conds</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"htn"</span>, <span class="st">"dm"</span>, <span class="st">"arth"</span>, <span class="st">"asthma"</span>, <span class="st">"chd"</span>, <span class="st">"angina"</span>, <span class="st">"stroke"</span>, <span class="st">"copd"</span><span class="op">)</span></span>
+<span><span class="va">labels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>  htn <span class="op">=</span> <span class="st">"Hypertension"</span>, dm <span class="op">=</span> <span class="st">"Diabetes"</span>, arth <span class="op">=</span> <span class="st">"Arthritis"</span>,</span>
+<span>  asthma <span class="op">=</span> <span class="st">"Asthma"</span>, chd <span class="op">=</span> <span class="st">"Coronary heart disease"</span>,</span>
+<span>  angina <span class="op">=</span> <span class="st">"Angina"</span>, stroke <span class="op">=</span> <span class="st">"Stroke"</span>, copd <span class="op">=</span> <span class="st">"COPD"</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">des</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/survey/man/svydesign.html" class="external-link">svydesign</a></span><span class="op">(</span>ids <span class="op">=</span> <span class="op">~</span><span class="va">SDMVPSU</span>, strata <span class="op">=</span> <span class="op">~</span><span class="va">SDMVSTRA</span>, weights <span class="op">=</span> <span class="op">~</span><span class="va">WTMEC2YR</span>,</span>
-<span>                 nest <span class="op">=</span> <span class="cn">TRUE</span>, data <span class="op">=</span> <span class="va">nh</span><span class="op">)</span></span></code></pre></div>
+<span></span>
+<span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/multimorbidity_index.html">multimorbidity_index</a></span><span class="op">(</span><span class="va">d</span>, conditions <span class="op">=</span> <span class="va">conds</span>, na_action <span class="op">=</span> <span class="st">"na"</span><span class="op">)</span></span>
+<span><span class="va">d</span><span class="op">$</span><span class="va">age_group</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cut.html" class="external-link">cut</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">age</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">40</span>, <span class="fl">60</span>, <span class="fl">85</span><span class="op">)</span>, right <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>                   labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"20-39"</span>, <span class="st">"40-59"</span>, <span class="st">"60+"</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">des</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/design_helpers.html">steps_design</a></span><span class="op">(</span><span class="va">d</span>, psu <span class="op">=</span> <span class="st">"sdmvpsu"</span>, strata <span class="op">=</span> <span class="st">"sdmvstra"</span>, weight <span class="op">=</span> <span class="st">"wtint2yr"</span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
-<h2 id="prevalence-with-design-based-confidence-intervals">Prevalence with design-based confidence intervals<a class="anchor" aria-label="anchor" href="#prevalence-with-design-based-confidence-intervals"></a>
+<h2 id="design-based-prevalence-patterns-and-age-standardisation">Design-based prevalence, patterns, and age standardisation<a class="anchor" aria-label="anchor" href="#design-based-prevalence-patterns-and-age-standardisation"></a>
 </h2>
-<p><code>HI_CHOL</code> is missing for participants without a valid
-blood test. These are excluded by domain estimation, so the design is
-kept intact.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/survey_prevalence.html">survey_prevalence</a></span><span class="op">(</span><span class="va">des</span>, <span class="st">"HI_CHOL"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   indicator    n estimate         se    lower     upper     deff</span></span>
-<span><span class="co">#&gt; 1   HI_CHOL 7846 0.112143 0.00544584 0.101107 0.1242171 2.336725</span></span>
-<span><span class="fu"><a href="../reference/ncd_table.html">ncd_table</a></span><span class="op">(</span><span class="va">des</span>, <span class="st">"HI_CHOL"</span>, by <span class="op">=</span> <span class="st">"race"</span>,</span>
-<span>          labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>HI_CHOL <span class="op">=</span> <span class="st">"Total cholesterol &gt;= 240 mg/dL"</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/ncd_table.html">ncd_table</a></span><span class="op">(</span><span class="va">des</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"htn"</span>, <span class="st">"dm"</span>, <span class="st">"arth"</span>, <span class="st">"asthma"</span><span class="op">)</span>, by <span class="op">=</span> <span class="st">"sex"</span>, labels <span class="op">=</span> <span class="va">labels</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Design-based % (95% CI)</span></span>
-<span><span class="co">#&gt;  Indicator                      Overall          Hispanic       </span></span>
-<span><span class="co">#&gt;  Unweighted n                   8,591            2,717          </span></span>
-<span><span class="co">#&gt;  Total cholesterol &gt;= 240 mg/dL 11.2 (10.1-12.4) 10.1 (8.9-11.6)</span></span>
-<span><span class="co">#&gt;  Non-Hispanic white Non-Hispanic black Other          </span></span>
-<span><span class="co">#&gt;  3,743              1,623                508          </span></span>
-<span><span class="co">#&gt;  12.2 (10.8-13.6)   7.9 (5.9-10.4)     10.0 (5.8-16.6)</span></span></code></pre></div>
+<span><span class="co">#&gt;  Indicator    Overall          Female           Male            </span></span>
+<span><span class="co">#&gt;  Unweighted n 5,569            2,867            2,702           </span></span>
+<span><span class="co">#&gt;  Hypertension 32.4 (29.5-35.4) 30.7 (28.0-33.5) 34.2 (30.5-38.0)</span></span>
+<span><span class="co">#&gt;  Diabetes     11.5 (10.3-12.7) 10.4 (8.4-12.8)  12.6 (10.9-14.5)</span></span>
+<span><span class="co">#&gt;  Arthritis    27.9 (24.9-31.2) 30.9 (27.7-34.4) 24.7 (21.2-28.6)</span></span>
+<span><span class="co">#&gt;  Asthma       15.0 (13.3-16.8) 17.0 (14.4-19.8) 12.8 (11.0-14.9)</span></span>
+<span><span class="fu"><a href="../reference/mm_prevalence.html">mm_prevalence</a></span><span class="op">(</span><span class="va">des</span><span class="op">)</span></span>
+<span><span class="co">#&gt; 91 of 5569 rows have a missing multimorbidity score and are excluded from the survey-weighted estimate.</span></span>
+<span><span class="co">#&gt;      n prevalence prevalence_se prevalence_lower prevalence_upper</span></span>
+<span><span class="co">#&gt; 1 5478  0.2708323    0.01218918        0.2456473        0.2975808</span></span>
+<span><span class="co">#&gt;   mean_conditions mean_conditions_se</span></span>
+<span><span class="co">#&gt; 1        1.007052         0.03926772</span></span>
+<span><span class="fu"><a href="../reference/mm_bounds.html">mm_bounds</a></span><span class="op">(</span><span class="va">des</span>, <span class="va">conds</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                      scenario    n  estimate         se     lower     upper</span></span>
+<span><span class="co">#&gt; 1               complete case 5478 0.2708323 0.01218918 0.2456473 0.2975808</span></span>
+<span><span class="co">#&gt; 2  lower bound (missing = no) 5569 0.2727018 0.01270142 0.2464835 0.3005964</span></span>
+<span><span class="co">#&gt; 3 upper bound (missing = yes) 5569 0.2752342 0.01251030 0.2493843 0.3026831</span></span></code></pre></div>
+<p>Common co-occurring condition pairs and their observed-to-expected
+ratios:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/survey_prevalence.html">survey_prevalence</a></span><span class="op">(</span><span class="va">des</span>, <span class="st">"HI_CHOL"</span>, by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"age_group"</span>, <span class="st">"sex"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><img src="real-data-nhanes_files/figure-html/unnamed-chunk-3-1.png" class="r-plt" alt="Prevalence of high cholesterol by sex and age group with confidence intervals." width="672"></p>
+<code class="sourceCode R"><span><span class="va">pairs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mm_patterns.html">mm_patterns</a></span><span class="op">(</span><span class="va">des</span>, <span class="va">conds</span>, top <span class="op">=</span> <span class="fl">6</span><span class="op">)</span></span>
+<span><span class="va">pairs</span></span>
+<span><span class="co">#&gt;     combination    n prevalence          se      lower      upper   expected</span></span>
+<span><span class="co">#&gt; 1    htn + arth 5542 0.15299187 0.009203457 0.13438795 0.17365455 0.09043915</span></span>
+<span><span class="co">#&gt; 2      htn + dm 5555 0.08116761 0.004114586 0.07281841 0.09038080 0.03705433</span></span>
+<span><span class="co">#&gt; 3 arth + asthma 5549 0.05821509 0.007283686 0.04449782 0.07582540 0.04183443</span></span>
+<span><span class="co">#&gt; 4  htn + asthma 5554 0.05804296 0.005153494 0.04798539 0.07005344 0.04844378</span></span>
+<span><span class="co">#&gt; 5     dm + arth 5548 0.05708820 0.004316625 0.04855435 0.06701631 0.03199888</span></span>
+<span><span class="co">#&gt; 6     htn + chd 5543 0.03234205 0.005161857 0.02297593 0.04534904 0.01368327</span></span>
+<span><span class="co">#&gt;   oe_ratio      oe_se oe_lower oe_upper         oe_p</span></span>
+<span><span class="co">#&gt; 1 1.691655 0.05739783 1.573634 1.818528 1.227707e-10</span></span>
+<span><span class="co">#&gt; 2 2.190503 0.10752766 1.972896 2.432112 7.961891e-11</span></span>
+<span><span class="co">#&gt; 3 1.391559 0.09171544 1.209183 1.601443 1.543130e-04</span></span>
+<span><span class="co">#&gt; 4 1.198151 0.05658807 1.083409 1.325045 1.647345e-03</span></span>
+<span><span class="co">#&gt; 5 1.784069 0.10263199 1.578193 2.016800 4.600011e-08</span></span>
+<span><span class="co">#&gt; 6 2.363620 0.10849170 2.143327 2.606555 8.080672e-12</span></span>
+<span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">pairs</span><span class="op">)</span></span></code></pre></div>
+<p><img src="real-data-nhanes_files/figure-html/unnamed-chunk-3-1.png" class="r-plt" alt="Top co-occurring chronic condition pairs in NHANES 2017-2018." width="672"></p>
+<p>Direct age standardisation to the WHO World Standard Population
+(2000-2025) across racial/ethnic groups:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">std</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/who_standard_population.html">who_standard_population</a></span><span class="op">(</span>breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">40</span>, <span class="fl">60</span>, <span class="fl">85</span><span class="op">)</span>,</span>
+<span>                               labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"20-39"</span>, <span class="st">"40-59"</span>, <span class="st">"60+"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/mm_standardize.html">mm_standardize</a></span><span class="op">(</span><span class="va">des</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"htn"</span>, <span class="st">"dm"</span><span class="op">)</span>, age_group <span class="op">=</span> <span class="st">"age_group"</span>,</span>
+<span>               standard <span class="op">=</span> <span class="va">std</span>, by <span class="op">=</span> <span class="st">"race_eth"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;    indicator             race_eth    n      crude standardized          se</span></span>
+<span><span class="co">#&gt; 1        htn     Mexican American  735 0.19651533   0.20896338 0.016018012</span></span>
+<span><span class="co">#&gt; 2        htn       Other Hispanic  513 0.27215011   0.26734705 0.027045271</span></span>
+<span><span class="co">#&gt; 3        htn   Non-Hispanic White 1929 0.33607349   0.27270644 0.018532692</span></span>
+<span><span class="co">#&gt; 4        htn   Non-Hispanic Black 1298 0.40069473   0.36183523 0.017202288</span></span>
+<span><span class="co">#&gt; 5        htn   Non-Hispanic Asian  811 0.26753288   0.24167212 0.014907318</span></span>
+<span><span class="co">#&gt; 6        htn Other / Multi-racial  273 0.35680019   0.31565378 0.035883230</span></span>
+<span><span class="co">#&gt; 7         dm     Mexican American  733 0.11480921   0.12356307 0.010481981</span></span>
+<span><span class="co">#&gt; 8         dm       Other Hispanic  516 0.08685721   0.08270372 0.008616308</span></span>
+<span><span class="co">#&gt; 9         dm   Non-Hispanic White 1934 0.11530799   0.08407976 0.008775522</span></span>
+<span><span class="co">#&gt; 10        dm   Non-Hispanic Black 1298 0.11310412   0.09685939 0.009679152</span></span>
+<span><span class="co">#&gt; 11        dm   Non-Hispanic Asian  811 0.11741529   0.10209458 0.008803573</span></span>
+<span><span class="co">#&gt; 12        dm Other / Multi-racial  273 0.14469091   0.11929167 0.016330413</span></span>
+<span><span class="co">#&gt;         lower     upper</span></span>
+<span><span class="co">#&gt; 1  0.17370797 0.2442188</span></span>
+<span><span class="co">#&gt; 2  0.20970142 0.3249927</span></span>
+<span><span class="co">#&gt; 3  0.23320494 0.3122079</span></span>
+<span><span class="co">#&gt; 4  0.32516942 0.3985010</span></span>
+<span><span class="co">#&gt; 5  0.20969910 0.2736451</span></span>
+<span><span class="co">#&gt; 6  0.23917049 0.3921371</span></span>
+<span><span class="co">#&gt; 7  0.10049239 0.1466338</span></span>
+<span><span class="co">#&gt; 8  0.06433849 0.1010689</span></span>
+<span><span class="co">#&gt; 9  0.06537518 0.1027843</span></span>
+<span><span class="co">#&gt; 10 0.07622877 0.1174900</span></span>
+<span><span class="co">#&gt; 11 0.08321279 0.1209764</span></span>
+<span><span class="co">#&gt; 12 0.08448422 0.1540991</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="age-standardised-comparisons">Age-standardised comparisons<a class="anchor" aria-label="anchor" href="#age-standardised-comparisons"></a>
+<h2 id="income-related-inequality-and-factor-decomposition">Income-related inequality and factor decomposition<a class="anchor" aria-label="anchor" href="#income-related-inequality-and-factor-decomposition"></a>
 </h2>
-<p>Crude prevalence differs between groups partly because their age
-structures differ. Direct standardisation to the WHO World Standard
-Population removes that difference. The NHANES age groups map onto the
-standard with breaks at 0, 20, 40, 60 and 105 years.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">std</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/who_standard_population.html">who_standard_population</a></span><span class="op">(</span>breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">20</span>, <span class="fl">40</span>, <span class="fl">60</span>, <span class="fl">105</span><span class="op">)</span>,</span>
-<span>                               labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"0-19"</span>, <span class="st">"20-39"</span>, <span class="st">"40-59"</span>, <span class="st">"60+"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">std</span></span>
-<span><span class="co">#&gt;   age_group lower upper    weight</span></span>
-<span><span class="co">#&gt; 1      0-19     0    20 0.3460789</span></span>
-<span><span class="co">#&gt; 2     20-39    20    40 0.3089919</span></span>
-<span><span class="co">#&gt; 3     40-59    40    60 0.2254211</span></span>
-<span><span class="co">#&gt; 4       60+    60   105 0.1195082</span></span>
-<span><span class="fu"><a href="../reference/mm_standardize.html">mm_standardize</a></span><span class="op">(</span><span class="va">des</span>, <span class="st">"HI_CHOL"</span>, age_group <span class="op">=</span> <span class="st">"age_group"</span>, standard <span class="op">=</span> <span class="va">std</span>, by <span class="op">=</span> <span class="st">"race"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   indicator               race    n      crude standardized          se</span></span>
-<span><span class="co">#&gt; 1   HI_CHOL           Hispanic 2532 0.10149167   0.09364909 0.004686059</span></span>
-<span><span class="co">#&gt; 2   HI_CHOL Non-Hispanic white 3450 0.12164921   0.08753985 0.005404895</span></span>
-<span><span class="co">#&gt; 3   HI_CHOL Non-Hispanic black 1406 0.07864006   0.06470999 0.008368486</span></span>
-<span><span class="co">#&gt; 4   HI_CHOL              Other  458 0.09967861   0.08457066 0.021236492</span></span>
-<span><span class="co">#&gt;        lower      upper</span></span>
-<span><span class="co">#&gt; 1 0.08446458 0.10283359</span></span>
-<span><span class="co">#&gt; 2 0.07694645 0.09813325</span></span>
-<span><span class="co">#&gt; 3 0.04830805 0.08111192</span></span>
-<span><span class="co">#&gt; 4 0.04294790 0.12619342</span></span></code></pre></div>
-<p>Compare the <code>crude</code> and <code>standardized</code> columns.
-Groups with younger age structures move up after standardisation, and
-groups with older ones move down.</p>
+<p>Because <code>pir</code> is top-coded at 5.00 for high-income
+households, 838 respondents share the exact maximum rank. SurveyNCD
+assigns every tied member the common mid-point of their group’s
+cumulative weight interval, so estimates never depend on row
+ordering.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/survey_concentration_index.html">survey_concentration_index</a></span><span class="op">(</span><span class="va">des</span>, outcome <span class="op">=</span> <span class="va">dm</span>, wealth <span class="op">=</span> <span class="va">pir</span>, type <span class="op">=</span> <span class="st">"erreygers"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 8</span></span></span>
+<span><span class="co">#&gt;   Concentration_Index Standard_Error Lower_CI Upper_CI p_value Outcome_Mean</span></span>
+<span><span class="co">#&gt;                 <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>            -<span style="color: #BB0000;">0.009</span><span style="color: #BB0000; text-decoration: underline;">89</span>         0.015<span style="text-decoration: underline;">7</span>  -<span style="color: #BB0000;">0.043</span><span style="color: #BB0000; text-decoration: underline;">4</span>   0.023<span style="text-decoration: underline;">6</span>   0.539        0.114</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 2 more variables: n &lt;int&gt;, Type &lt;chr&gt;</span></span></span>
+<span><span class="fu"><a href="../reference/survey_slope_index.html">survey_slope_index</a></span><span class="op">(</span><span class="va">des</span>, outcome <span class="op">=</span> <span class="va">dm</span>, wealth <span class="op">=</span> <span class="va">pir</span><span class="op">)</span></span>
+<span><span class="co">#&gt;      n         SII   SII_lower  SII_upper       RII RII_lower RII_upper</span></span>
+<span><span class="co">#&gt; 1 4777 -0.01511812 -0.06601675 0.03578051 0.8755625 0.5597508  1.369555</span></span></code></pre></div>
+<p>Decomposing income-related diabetes inequality (Erreygers index) into
+contributions from age, sex, race/ethnicity and income itself, with
+joint design-based linearized standard errors:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">dec</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/survey_concentration_decomposition.html">survey_concentration_decomposition</a></span><span class="op">(</span></span>
+<span>  <span class="va">des</span>, <span class="va">dm</span> <span class="op">~</span> <span class="va">age</span> <span class="op">+</span> <span class="va">sex</span> <span class="op">+</span> <span class="va">race_eth</span> <span class="op">+</span> <span class="va">pir</span>, wealth <span class="op">=</span> <span class="va">pir</span>, type <span class="op">=</span> <span class="st">"erreygers"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">dec</span></span>
+<span><span class="co">#&gt; Concentration index decomposition (erreygers): overall = -0.0099 (SE = 0.0157, n = 4777)</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 9 × 10</span></span></span>
+<span><span class="co">#&gt;   term           beta    mean factor_ci elasticity contribution      se    lower</span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> age         0.005<span style="text-decoration: underline;">38</span> 48.3       0.026<span style="text-decoration: underline;">6</span>    1.04        0.027<span style="text-decoration: underline;">6</span>   5.37<span style="color: #949494;">e</span><span style="color: #BB0000;">-3</span>  1.61<span style="color: #949494;">e</span><span style="color: #BB0000;">-2</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> sexMale     0.032<span style="text-decoration: underline;">8</span>   0.482     0.030<span style="text-decoration: underline;">9</span>    0.063<span style="text-decoration: underline;">4</span>      0.001<span style="text-decoration: underline;">96</span>  1.15<span style="color: #949494;">e</span><span style="color: #BB0000;">-3</span> -<span style="color: #BB0000;">4.89</span><span style="color: #949494;">e</span><span style="color: #BB0000;">-4</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> race_ethO… -<span style="color: #BB0000;">0.033</span><span style="color: #BB0000; text-decoration: underline;">5</span>   0.062<span style="text-decoration: underline;">4</span>   -<span style="color: #BB0000;">0.179</span>    -<span style="color: #BB0000;">0.008</span><span style="color: #BB0000; text-decoration: underline;">36</span>     0.001<span style="text-decoration: underline;">49</span>  8.59<span style="color: #949494;">e</span><span style="color: #BB0000;">-4</span> -<span style="color: #BB0000;">3.37</span><span style="color: #949494;">e</span><span style="color: #BB0000;">-4</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> race_ethN… -<span style="color: #BB0000;">0.039</span><span style="color: #BB0000; text-decoration: underline;">4</span>   0.641     0.098<span style="text-decoration: underline;">9</span>   -<span style="color: #BB0000;">0.101</span>      -<span style="color: #BB0000;">0.009</span><span style="color: #BB0000; text-decoration: underline;">98</span>  4.99<span style="color: #949494;">e</span><span style="color: #BB0000;">-3</span> -<span style="color: #BB0000;">2.06</span><span style="color: #949494;">e</span><span style="color: #BB0000;">-2</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> race_ethN… -<span style="color: #BB0000;">0.022</span><span style="color: #BB0000; text-decoration: underline;">8</span>   0.110    -<span style="color: #BB0000;">0.230</span>    -<span style="color: #BB0000;">0.010</span><span style="color: #BB0000; text-decoration: underline;">1</span>      0.002<span style="text-decoration: underline;">31</span>  1.74<span style="color: #949494;">e</span><span style="color: #BB0000;">-3</span> -<span style="color: #BB0000;">1.40</span><span style="color: #949494;">e</span><span style="color: #BB0000;">-3</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">6</span> race_ethN… -<span style="color: #BB0000;">0.017</span><span style="color: #BB0000; text-decoration: underline;">7</span>   0.055<span style="text-decoration: underline;">3</span>    0.071<span style="text-decoration: underline;">3</span>   -<span style="color: #BB0000;">0.003</span><span style="color: #BB0000; text-decoration: underline;">91</span>    -<span style="color: #BB0000;">0.000</span><span style="color: #BB0000; text-decoration: underline;">279</span> 3.72<span style="color: #949494;">e</span><span style="color: #BB0000;">-4</span> -<span style="color: #BB0000;">1.07</span><span style="color: #949494;">e</span><span style="color: #BB0000;">-3</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">7</span> race_ethO… -<span style="color: #BB0000;">0.019</span><span style="color: #BB0000; text-decoration: underline;">9</span>   0.047<span style="text-decoration: underline;">7</span>   -<span style="color: #BB0000;">0.163</span>    -<span style="color: #BB0000;">0.003</span><span style="color: #BB0000; text-decoration: underline;">79</span>     0.000<span style="text-decoration: underline;">617</span> 7.73<span style="color: #949494;">e</span><span style="color: #BB0000;">-4</span> -<span style="color: #BB0000;">1.03</span><span style="color: #949494;">e</span><span style="color: #BB0000;">-3</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">8</span> pir        -<span style="color: #BB0000;">0.009</span><span style="color: #BB0000; text-decoration: underline;">26</span>  3.07      0.304    -<span style="color: #BB0000;">0.114</span>      -<span style="color: #BB0000;">0.034</span><span style="color: #BB0000; text-decoration: underline;">5</span>   1.25<span style="color: #949494;">e</span><span style="color: #BB0000;">-2</span> -<span style="color: #BB0000;">6.12</span><span style="color: #949494;">e</span><span style="color: #BB0000;">-2</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">9</span> Residual   <span style="color: #BB0000;">NA</span>       <span style="color: #BB0000;">NA</span>        <span style="color: #BB0000;">NA</span>        <span style="color: #BB0000;">NA</span>           0.000<span style="text-decoration: underline;">910</span> 1.16<span style="color: #949494;">e</span><span style="color: #BB0000;">-3</span> -<span style="color: #BB0000;">1.57</span><span style="color: #949494;">e</span><span style="color: #BB0000;">-3</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 2 more variables: upper &lt;dbl&gt;, pct_contribution &lt;dbl&gt;</span></span></span>
+<span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">dec</span><span class="op">)</span></span></code></pre></div>
+<p><img src="real-data-nhanes_files/figure-html/unnamed-chunk-6-1.png" class="r-plt" alt="Factor contributions to income-related diabetes inequality in NHANES 2017-2018." width="672"></p>
+</div>
+<div class="section level2">
+<h2 id="adjusted-prevalence-correlated-contrasts-and-design-audit">Adjusted prevalence, correlated contrasts, and design audit<a class="anchor" aria-label="anchor" href="#adjusted-prevalence-correlated-contrasts-and-design-audit"></a>
+</h2>
+<p>Covariate-adjusted diabetes prevalence across race/ethnicity
+(<code><a href="../reference/survey_adjusted_prevalence.html">survey_adjusted_prevalence()</a></code>), correlated Erreygers index
+comparisons (<code><a href="../reference/survey_concentration_diff.html">survey_concentration_diff()</a></code>), and
+NCHS-inspired cell reliability and Kish weight diagnostics
+(<code><a href="../reference/survey_diagnostics.html">survey_diagnostics()</a></code>):</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">mg</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/survey_adjusted_prevalence.html">survey_adjusted_prevalence</a></span><span class="op">(</span><span class="va">des</span>, <span class="va">dm</span> <span class="op">~</span> <span class="va">race_eth</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="va">sex</span> <span class="op">+</span> <span class="va">pir</span>, group <span class="op">=</span> <span class="st">"race_eth"</span><span class="op">)</span></span>
+<span><span class="va">mg</span></span>
+<span><span class="co">#&gt; SurveyNCD Predictive Margins (group: race_eth, ref: Mexican American, n = 4777)</span></span>
+<span><span class="co">#&gt;                 group    n estimate     se               ci     aPD   aPR</span></span>
+<span><span class="co">#&gt;      Mexican American  594   0.1601 0.0187 [0.1203, 0.1999]  0.0000 1.000</span></span>
+<span><span class="co">#&gt;        Other Hispanic  416   0.1151 0.0145 [0.0842, 0.1461] -0.0449 0.719</span></span>
+<span><span class="co">#&gt;    Non-Hispanic White 1759   0.1049 0.0083 [0.0872, 0.1225] -0.0552 0.655</span></span>
+<span><span class="co">#&gt;    Non-Hispanic Black 1082   0.1260 0.0111 [0.1023, 0.1496] -0.0341 0.787</span></span>
+<span><span class="co">#&gt;    Non-Hispanic Asian  681   0.1306 0.0143 [0.1002, 0.1610] -0.0295 0.816</span></span>
+<span><span class="co">#&gt;  Other / Multi-racial  245   0.1332 0.0190 [0.0926, 0.1738] -0.0269 0.832</span></span>
+<span><span class="co">#&gt;   aPR_p</span></span>
+<span><span class="co">#&gt;       -</span></span>
+<span><span class="co">#&gt;  0.0505</span></span>
+<span><span class="co">#&gt;  0.0258</span></span>
+<span><span class="co">#&gt;  0.1168</span></span>
+<span><span class="co">#&gt;  0.1481</span></span>
+<span><span class="co">#&gt;  0.3257</span></span>
+<span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">mg</span><span class="op">)</span></span></code></pre></div>
+<p><img src="real-data-nhanes_files/figure-html/unnamed-chunk-7-1.png" class="r-plt" alt="Graubard-Korn adjusted diabetes prevalence across racial and ethnic groups in NHANES 2017-2018." width="672"></p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span></span>
+<span><span class="fu"><a href="../reference/survey_concentration_diff.html">survey_concentration_diff</a></span><span class="op">(</span><span class="va">des</span>, <span class="va">dm</span>, <span class="va">pir</span>, by <span class="op">=</span> <span class="st">"sex"</span>, type <span class="op">=</span> <span class="st">"erreygers"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 11</span></span></span>
+<span><span class="co">#&gt;   contrast      estimate reference    diff     se   lower  upper p_value n_group</span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> Male - Female -<span style="color: #BB0000;">0.006</span><span style="color: #BB0000; text-decoration: underline;">20</span>   -<span style="color: #BB0000;">0.016</span><span style="color: #BB0000; text-decoration: underline;">1</span> 0.009<span style="text-decoration: underline;">92</span> 0.039<span style="text-decoration: underline;">3</span> -<span style="color: #BB0000;">0.073</span><span style="color: #BB0000; text-decoration: underline;">9</span> 0.093<span style="text-decoration: underline;">7</span>   0.804    <span style="text-decoration: underline;">2</span>323</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 2 more variables: n_ref &lt;int&gt;, type &lt;chr&gt;</span></span></span>
+<span><span class="fu"><a href="../reference/survey_diagnostics.html">survey_diagnostics</a></span><span class="op">(</span><span class="va">des</span>, vars <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"htn"</span>, <span class="st">"dm"</span><span class="op">)</span>, by <span class="op">=</span> <span class="st">"race_eth"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; SurveyNCD Design Audit</span></span>
+<span><span class="co">#&gt;   n = 5569 (wt &gt; 0: 5569) | strata = 15 | PSUs = 30 | df = 15 | lonely strata = 0</span></span>
+<span><span class="co">#&gt;   weights: max/min = 99.3 | CV = 1.155 | Kish UWE = 2.34</span></span>
+<span><span class="co">#&gt;   cells audited = 12 | NCHS flagged (&lt;&gt; Reliable) = 0</span></span>
+<span><span class="co">#&gt;  indicator             race_eth    n estimate      se  lower upper  deff n_eff</span></span>
+<span><span class="co">#&gt;        htn     Mexican American  735   0.1965 0.01422 0.1671 0.230 0.940   735</span></span>
+<span><span class="co">#&gt;        htn       Other Hispanic  513   0.2722 0.02959 0.2138 0.340 2.263   227</span></span>
+<span><span class="co">#&gt;        htn   Non-Hispanic White 1929   0.3361 0.01743 0.3000 0.374 2.625   735</span></span>
+<span><span class="co">#&gt;        htn   Non-Hispanic Black 1298   0.4007 0.01997 0.3590 0.444 2.154   603</span></span>
+<span><span class="co">#&gt;        htn   Non-Hispanic Asian  811   0.2675 0.01781 0.2311 0.307 1.311   618</span></span>
+<span><span class="co">#&gt;        htn Other / Multi-racial  273   0.3568 0.04761 0.2628 0.463 2.687   102</span></span>
+<span><span class="co">#&gt;         dm     Mexican American  733   0.1148 0.00733 0.0996 0.132 0.387   733</span></span>
+<span><span class="co">#&gt;         dm       Other Hispanic  516   0.0869 0.01106 0.0660 0.114 0.794   516</span></span>
+<span><span class="co">#&gt;         dm   Non-Hispanic White 1934   0.1153 0.00844 0.0985 0.135 1.350  1433</span></span>
+<span><span class="co">#&gt;         dm   Non-Hispanic Black 1298   0.1131 0.01145 0.0909 0.140 1.694   766</span></span>
+<span><span class="co">#&gt;         dm   Non-Hispanic Asian  811   0.1174 0.00945 0.0986 0.139 0.697   811</span></span>
+<span><span class="co">#&gt;         dm Other / Multi-racial  273   0.1447 0.02026 0.1066 0.193 0.902   273</span></span>
+<span><span class="co">#&gt;  ci_width rel_ci_width_pct rse_pct nchs_flag</span></span>
+<span><span class="co">#&gt;    0.0626             31.9    7.24  Reliable</span></span>
+<span><span class="co">#&gt;    0.1257             46.2   10.87  Reliable</span></span>
+<span><span class="co">#&gt;    0.0742             22.1    5.19  Reliable</span></span>
+<span><span class="co">#&gt;    0.0849             21.2    4.98  Reliable</span></span>
+<span><span class="co">#&gt;    0.0763             28.5    6.66  Reliable</span></span>
+<span><span class="co">#&gt;    0.2005             56.2   13.34  Reliable</span></span>
+<span><span class="co">#&gt;    0.0323             28.2    6.39  Reliable</span></span>
+<span><span class="co">#&gt;    0.0475             54.7   12.73  Reliable</span></span>
+<span><span class="co">#&gt;    0.0361             31.3    7.32  Reliable</span></span>
+<span><span class="co">#&gt;    0.0490             43.3   10.12  Reliable</span></span>
+<span><span class="co">#&gt;    0.0406             34.6    8.04  Reliable</span></span>
+<span><span class="co">#&gt;    0.0868             60.0   14.00  Reliable</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

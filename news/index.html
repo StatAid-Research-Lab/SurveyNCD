@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">SurveyNCD</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -21,7 +21,7 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/calculating-health-inequality.html">Calculating Health Inequality in Complex Surveys</a></li>
     <li><a class="dropdown-item" href="../articles/full-workflow.html">A complete analysis with SurveyNCD</a></li>
     <li><a class="dropdown-item" href="../articles/mapping-survey-indicators.html">Geospatial Mapping of Health Inequalities</a></li>
-    <li><a class="dropdown-item" href="../articles/real-data-nhanes.html">Real data: high cholesterol in NHANES 2009-2010</a></li>
+    <li><a class="dropdown-item" href="../articles/real-data-nhanes.html">Real data: multimorbidity and health inequality in NHANES 2017-2018</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -38,6 +38,38 @@
       <small>Source: <a href="https://github.com/StatAid-Research-Lab/SurveyNCD/blob/master/NEWS.md"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.4.0" id="surveyncd-040">SurveyNCD 0.4.0<a class="anchor" aria-label="anchor" href="#surveyncd-040"></a></h2><p class="text-muted">CRAN release: 2026-12-14</p>
+<div class="section level3">
+<h3 id="new-features-0-4-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-4-0"></a></h3>
+<ul><li>
+<strong><code><a href="../reference/survey_concentration_diff.html">survey_concentration_diff()</a></code></strong>: correlated-domain hypothesis test and design-<em>t</em> confidence intervals for comparing concentration indices across subpopulations (<code>by</code>) or between two outcomes (<code>outcome2</code>) on the same survey sample, accounting for cross-domain covariance via stacked Deville influence functions.</li>
+<li>
+<strong><code><a href="../reference/survey_adjusted_prevalence.html">survey_adjusted_prevalence()</a></code></strong> and <strong><code>autoplot()</code></strong> method: complex-survey multivariable predictive margins following Graubard and Korn (1999) and Bieler et al. (2010), reporting confounder-adjusted prevalences, adjusted prevalence differences (<code>aPD</code>), and adjusted prevalence ratios (<code>aPR</code>) with joint Taylor influence-function SEs.</li>
+<li>
+<strong>Design-based <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mi>/</mi><mi>E</mi></mrow><annotation encoding="application/x-tex">O/E</annotation></semantics></math> inference in <code><a href="../reference/mm_patterns.html">mm_patterns()</a></code></strong>: returns log-scale delta-method <code>oe_se</code>, <code>oe_lower</code>, <code>oe_upper</code>, and two-sided <code>oe_p</code> testing co-occurrence departure from independence under full PSU/stratum clustering.</li>
+<li>
+<strong><code><a href="../reference/survey_diagnostics.html">survey_diagnostics()</a></code></strong>: complex-design audit computing Kish’s Unequal Weighting Effect (<code>uwe</code>), weight dispersion, lonely-PSU strata, effective sample sizes (<code>n_eff</code>), and NCHS Parker et al. (2017) Data Presentation Standards cell-reliability flags.</li>
+<li>
+<strong><code><a href="../reference/who_anthro_ciaf.html">who_anthro_ciaf()</a></code></strong> and MICS / <code>haven_labelled</code> hardening: adds the Svedberg (2000) / Nandy et al. (2005) Composite Index of Anthropometric Failure (<code>ciaf</code>, <code>maf</code>, and mutually exclusive <code>ciaf_group</code>); adds <code>flag</code> and MICS sentinel (<code>99.9</code>, <code>99.96</code>–<code>99.99</code>) support to <code><a href="../reference/who_anthro_score.html">who_anthro_score()</a></code>; strips <code>haven_labelled</code> Stata/SPSS attributes cleanly in <code><a href="../reference/recode_binary.html">recode_binary()</a></code>, <code><a href="../reference/who_anthro_score.html">who_anthro_score()</a></code>, and design constructors.</li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.3.0" id="surveyncd-030">SurveyNCD 0.3.0<a class="anchor" aria-label="anchor" href="#surveyncd-030"></a></h2>
+<div class="section level3">
+<h3 id="new-features-0-3-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-3-0"></a></h3>
+<ul><li>
+<strong><code><a href="../reference/survey_concentration_index.html">survey_concentration_index()</a></code></strong>: now defaults to <code>se_method = "linearized"</code>, computing design-based standard errors from the tie-aware influence function (Deville 1999; Kakwani et al. 1997) via <code><a href="https://rdrr.io/pkg/survey/man/surveysummary.html" class="external-link">survey::svymean()</a></code> so uncertainty from the estimated outcome mean and cumulative-weight ranks is propagated alongside stratification and clustering. The convenient-regression variance remains available via <code>se_method = "fixed"</code>.</li>
+<li>
+<strong>Replicate-weight and calibrated designs</strong>: <code><a href="../reference/survey_concentration_index.html">survey_concentration_index()</a></code> and <code><a href="../reference/survey_slope_index.html">survey_slope_index()</a></code> now accept <code>svyrep.design</code> objects (bootstrap, BRR, jackknife) and calibrated/post-stratified <code>survey.design</code> objects cleanly.</li>
+<li>
+<strong><code><a href="../reference/survey_concentration_decomposition.html">survey_concentration_decomposition()</a></code></strong> and <strong><code>autoplot()</code></strong> method: design-based Wagstaff-van Doorslaer-Watanabe (2003) factor decomposition for standard, generalized, Erreygers and Wagstaff concentration indices, with joint influence-function standard errors and factor confidence intervals.</li>
+<li>
+<strong>Finite design degrees of freedom</strong>: <code><a href="../reference/survey_concentration_index.html">survey_concentration_index()</a></code>, <code><a href="../reference/survey_concentration_decomposition.html">survey_concentration_decomposition()</a></code>, <code><a href="../reference/survey_slope_index.html">survey_slope_index()</a></code> and <code><a href="../reference/mm_standardize.html">mm_standardize()</a></code> now use Student’s <em>t</em> critical values and p-values with <code>survey::degf(design)</code> when finite and positive, improving small-PSU interval coverage.</li>
+<li>
+<strong>Real public-domain dataset <code>nhanes_ncd</code></strong>: 5,569 adults aged 20+ from the U.S. CDC NHANES 2017-2018 cycle with masked strata, PSUs, interview/exam weights, poverty-income ratio (<code>pir</code>, top-coded at 5.00), BMI and eight raw self-reported chronic conditions (<code>1</code>/<code>2</code>/<code>3</code>/<code>9</code> codes), plus expanded <code><a href="../articles/real-data-nhanes.html">vignette("real-data-nhanes")</a></code>.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.0" id="surveyncd-020">SurveyNCD 0.2.0<a class="anchor" aria-label="anchor" href="#surveyncd-020"></a></h2><p class="text-muted">CRAN release: 2026-11-03</p>
 <div class="section level3">

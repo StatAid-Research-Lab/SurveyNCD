@@ -48,11 +48,11 @@ score the answers, estimate, then report.
 
 | Step | Functions |
 |----|----|
-| **1. Design** | [`dhs_design()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/design_helpers.md), [`mics_design()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/design_helpers.md), [`steps_design()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/design_helpers.md): the correct design from each programme’s standard variable names (or any `survey`/`srvyr` design) |
-| **2. Clean and score** | [`recode_binary()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/recode_binary.md) (1/2/9 or text codes to 0/1/NA), [`multimorbidity_index()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/multimorbidity_index.md) (condition count, adjustable threshold), [`fci_items()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/fci_items.md), [`who_anthro_score()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/who_anthro_score.md) (DHS-coded child z-scores) |
-| **3. Estimate** | [`survey_prevalence()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_prevalence.md) (any binary indicators, several grouping variables), [`mm_prevalence()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/mm_prevalence.md), [`mm_standardize()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/mm_standardize.md) with [`who_standard_population()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/who_standard_population.md) (age standardisation), [`mm_patterns()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/mm_patterns.md) (pairs and triads, observed/expected), [`mm_bounds()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/mm_bounds.md) (“don’t know” sensitivity bounds) |
-| **4. Inequality** | [`survey_concentration_index()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_concentration_index.md) (standard, generalized, Erreygers, Wagstaff; by group), [`survey_concentration_curve()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_concentration_curve.md), [`survey_slope_index()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_slope_index.md) (SII and RII) |
-| **Report** | [`ncd_table()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/ncd_table.md) (publication-ready table), `autoplot()` methods for every result |
+| **1. Design & audit** | [`dhs_design()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/design_helpers.md), [`mics_design()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/design_helpers.md), [`steps_design()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/design_helpers.md): build designs from programme-specific names (or pass any `survey`/`srvyr` design); [`survey_diagnostics()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_diagnostics.md): Kish UWE, lonely PSUs, `n_eff`, NCHS reliability flags |
+| **2. Clean and score** | [`recode_binary()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/recode_binary.md) (1/2/9 or labelled codes to 0/1/NA), [`multimorbidity_index()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/multimorbidity_index.md) (condition count, adjustable threshold), [`fci_items()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/fci_items.md), [`who_anthro_score()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/who_anthro_score.md) (DHS & MICS child z-scores + flags), [`who_anthro_ciaf()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/who_anthro_ciaf.md) (Svedberg-Nandy 7-group CIAF) |
+| **3. Estimate & standardize** | [`survey_prevalence()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_prevalence.md), [`mm_prevalence()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/mm_prevalence.md), [`survey_adjusted_prevalence()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_adjusted_prevalence.md) (Graubard-Korn predictive margins, `aPD`, `aPR`), [`mm_standardize()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/mm_standardize.md) + [`who_standard_population()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/who_standard_population.md) (WHO age standardisation), [`mm_patterns()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/mm_patterns.md) (pairs/triads with log-scale `O/E` SEs and *p*-values), [`mm_bounds()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/mm_bounds.md) (“don’t know” sensitivity bounds) |
+| **4. Inequality** | [`survey_concentration_index()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_concentration_index.md) (standard, generalized, Erreygers, Wagstaff with Deville influence-function variance), [`survey_concentration_diff()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_concentration_diff.md) (correlated-domain / two-outcome contrasts), [`survey_concentration_decomposition()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_concentration_decomposition.md) (joint-SE Wagstaff-van Doorslaer-Watanabe decomposition), [`survey_concentration_curve()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_concentration_curve.md), [`survey_slope_index()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_slope_index.md) (SII and RII) |
+| **Report** | [`ncd_table()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/ncd_table.md) (publication-ready table), `autoplot()` methods for every analytical result |
 | *Experimental* | [`survey_map_indicator()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_map_indicator.md), [`survey_xgboost()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_xgboost.md), [`survey_shap()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_shap.md), [`plot_shap_summary()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/plot_shap_summary.md) |
 
 All variance estimation is done by the
@@ -98,23 +98,27 @@ des <- dhs_design(ir_data)    # PSU v021, strata v023, weight v005 / 1e6
 
 ## Example data and a complete worked analysis
 
-Two **simulated** datasets ship with the package so that every function
-can be tried immediately: `ncd_survey` (2,400 adults, STEPS-style raw
-codes, 12 strata, 120 PSUs, unequal weights) and `child_anthro` (1,034
-children with DHS-coded z-scores). They are drawn from a known synthetic
-population (`data-raw/`), so estimates can be checked against the truth.
-Regions are fictitious.
+Three documented datasets ship with the package so every function can be
+run immediately: two **simulated** datasets (`ncd_survey`, 2,400 adults,
+STEPS-style raw codes, 12 strata, 120 PSUs, unequal weights;
+`child_anthro`, 1,034 children with DHS-coded z-scores) drawn from a
+known synthetic population (`data-raw/`), and `nhanes_ncd`, a real
+public-domain extract of 5,569 adults aged 20+ from U.S. CDC NHANES
+2017-2018.
 
 ``` r
 
-vignette("full-workflow", package = "SurveyNCD")   # simulated data, every function
-vignette("real-data-nhanes", package = "SurveyNCD") # real NHANES 2009-2010 data
+vignette("full-workflow", package = "SurveyNCD")   # simulated data, full workflow
+vignette("real-data-nhanes", package = "SurveyNCD") # real NHANES 2017-2018 data
 ```
 
 The repository’s `analysis/` folder reproduces every table and figure in
-the papers describing the package, including a 1,000-sample simulation
-study of bias and confidence-interval coverage
-(`Rscript analysis/run_all.R`).
+the papers describing the package, including cross-package parity
+against `convey` and `rineq`, 500–1,000-replicate Rao-Wu bootstraps, a
+1,000-sample Monte Carlo simulation study
+(`Rscript analysis/run_all.R`), and optional external replications on
+authorized local BDHS 2022 and MICS7 2025 files
+(`analysis/05_official_surveys_benchmark.R`).
 
 ------------------------------------------------------------------------
 
@@ -136,13 +140,18 @@ study of bias and confidence-interval coverage
 - The gradient-boosting module applies case weights only; it does not
   propagate strata and clusters into uncertainty and is not design-based
   inference.
-- Concentration-index standard errors treat the ranks as fixed; a design
-  bootstrap gave standard errors within about 11% in the validation
-  study.
-- Validated on simulated data with a known population and against
-  independent calculations, and demonstrated on real NHANES data
-  ([`vignette("real-data-nhanes")`](https://github.com/StatAid-Research-Lab/SurveyNCD/articles/real-data-nhanes.md)).
-  Not yet benchmarked against a published STEPS, DHS or MICS report.
+- [`survey_concentration_index()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_concentration_index.md)
+  defaults to `se_method = "linearized"` (exact Deville
+  influence-function variance propagating rank and mean uncertainty); by
+  contrast,
+  [`survey_slope_index()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_slope_index.md)
+  still treats weighted fractional ranks as fixed regressors inside
+  `svyglm()`.
+- Validated on simulated superpopulations (`data-raw/`), U.S. CDC NHANES
+  2017-2018 (`nhanes_ncd`), cross-package parity against `convey` and
+  `rineq`, and external Bangladesh DHS 2022 and MICS7 2025 replications
+  (restricted microdata not bundled; reported alongside published WHO
+  STEPS 2018 summary benchmarks in the manuscript).
 
 ------------------------------------------------------------------------
 
@@ -161,7 +170,7 @@ citation("SurveyNCD")
   title = {SurveyNCD: Survey-Weighted Analysis of Self-Reported Health Indicators},
   author = {Sujon Mia},
   year = {2026},
-  note = {R package version 0.2.0},
+  note = {R package version 0.4.0},
   url = {https://CRAN.R-project.org/package=SurveyNCD},
   doi = {10.32614/CRAN.package.SurveyNCD}
 }

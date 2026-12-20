@@ -18,7 +18,12 @@ survey_concentration_curve(design, outcome, wealth, by = NULL)
 
 - design:
 
-  A survey design object (survey or srvyr).
+  A survey design object (`survey.design` or `svyrep.design`, including
+  [`dhs_design()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/design_helpers.md),
+  [`steps_design()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/design_helpers.md),
+  [`survey::svydesign()`](https://rdrr.io/pkg/survey/man/svydesign.html),
+  [`survey::svrepdesign()`](https://rdrr.io/pkg/survey/man/svrepdesign.html)
+  and srvyr designs).
 
 - outcome:
 

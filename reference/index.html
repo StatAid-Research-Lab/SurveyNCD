@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">SurveyNCD</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -21,7 +21,7 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/calculating-health-inequality.html">Calculating Health Inequality in Complex Surveys</a></li>
     <li><a class="dropdown-item" href="../articles/full-workflow.html">A complete analysis with SurveyNCD</a></li>
     <li><a class="dropdown-item" href="../articles/mapping-survey-indicators.html">Geospatial Mapping of Health Inequalities</a></li>
-    <li><a class="dropdown-item" href="../articles/real-data-nhanes.html">Real data: high cholesterol in NHANES 2009-2010</a></li>
+    <li><a class="dropdown-item" href="../articles/real-data-nhanes.html">Real data: multimorbidity and health inequality in NHANES 2017-2018</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -38,7 +38,7 @@
     </div>
 
     <div class="section level2">
-      <h2 id="survey-designs">Survey designs<a class="anchor" aria-label="anchor" href="#survey-designs"></a></h2>
+      <h2 id="survey-designs-diagnostics">Survey designs &amp; diagnostics<a class="anchor" aria-label="anchor" href="#survey-designs-diagnostics"></a></h2>
 
 
 
@@ -53,6 +53,13 @@
 
         </dt>
         <dd>Build a survey design from DHS, MICS or STEPS microdata</dd>
+
+        <dt>
+
+          <code><a href="survey_diagnostics.html">survey_diagnostics()</a></code> <code><a href="survey_diagnostics.html">print(<i>&lt;surveyncd_diag&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Complex-survey design quality and NCHS proportion reliability audit</dd>
       </dl></div><div class="section level2">
       <h2 id="cleaning-and-scoring">Cleaning and scoring<a class="anchor" aria-label="anchor" href="#cleaning-and-scoring"></a></h2>
 
@@ -90,8 +97,15 @@
 
         </dt>
         <dd>Calculate WHO Anthropometric Categories from DHS/MICS Data</dd>
+
+        <dt>
+
+          <code><a href="who_anthro_ciaf.html">who_anthro_ciaf()</a></code>
+
+        </dt>
+        <dd>Composite Index of Anthropometric Failure (CIAF)</dd>
       </dl></div><div class="section level2">
-      <h2 id="prevalence-and-multimorbidity">Prevalence and multimorbidity<a class="anchor" aria-label="anchor" href="#prevalence-and-multimorbidity"></a></h2>
+      <h2 id="prevalence-margins-and-multimorbidity">Prevalence, margins, and multimorbidity<a class="anchor" aria-label="anchor" href="#prevalence-margins-and-multimorbidity"></a></h2>
 
 
 
@@ -113,6 +127,13 @@
 
         </dt>
         <dd>Population-level multimorbidity estimates from complex survey data</dd>
+
+        <dt>
+
+          <code><a href="survey_adjusted_prevalence.html">survey_adjusted_prevalence()</a></code> <code><a href="survey_adjusted_prevalence.html">print(<i>&lt;surveyncd_margins&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Design-based predictive margins, adjusted prevalence differences, and prevalence ratios</dd>
 
         <dt>
 
@@ -142,7 +163,7 @@
         </dt>
         <dd>Sensitivity of multimorbidity prevalence to "don't know" answers</dd>
       </dl></div><div class="section level2">
-      <h2 id="inequality">Inequality<a class="anchor" aria-label="anchor" href="#inequality"></a></h2>
+      <h2 id="inequality-and-decomposition">Inequality and decomposition<a class="anchor" aria-label="anchor" href="#inequality-and-decomposition"></a></h2>
 
 
 
@@ -160,10 +181,24 @@
 
         <dt>
 
+          <code><a href="survey_concentration_diff.html">survey_concentration_diff()</a></code>
+
+        </dt>
+        <dd>Design-based difference test for concentration indices across domains or outcomes</dd>
+
+        <dt>
+
           <code><a href="survey_concentration_curve.html">survey_concentration_curve()</a></code>
 
         </dt>
         <dd>Concentration curve from a survey design</dd>
+
+        <dt>
+
+          <code><a href="survey_concentration_decomposition.html">survey_concentration_decomposition()</a></code>
+
+        </dt>
+        <dd>Design-based decomposition of the concentration index</dd>
 
         <dt>
 
@@ -190,12 +225,12 @@
 
         <dt>
 
-          <code><a href="autoplot.surveyncd.html">autoplot(<i>&lt;surveyncd_prevalence&gt;</i>)</a></code> <code><a href="autoplot.surveyncd.html">autoplot(<i>&lt;surveyncd_mm_prevalence&gt;</i>)</a></code> <code><a href="autoplot.surveyncd.html">autoplot(<i>&lt;surveyncd_ci&gt;</i>)</a></code> <code><a href="autoplot.surveyncd.html">autoplot(<i>&lt;surveyncd_curve&gt;</i>)</a></code> <code><a href="autoplot.surveyncd.html">autoplot(<i>&lt;surveyncd_patterns&gt;</i>)</a></code>
+          <code><a href="autoplot.surveyncd.html">autoplot(<i>&lt;surveyncd_prevalence&gt;</i>)</a></code> <code><a href="autoplot.surveyncd.html">autoplot(<i>&lt;surveyncd_mm_prevalence&gt;</i>)</a></code> <code><a href="autoplot.surveyncd.html">autoplot(<i>&lt;surveyncd_ci&gt;</i>)</a></code> <code><a href="autoplot.surveyncd.html">autoplot(<i>&lt;surveyncd_curve&gt;</i>)</a></code> <code><a href="autoplot.surveyncd.html">autoplot(<i>&lt;surveyncd_patterns&gt;</i>)</a></code> <code><a href="autoplot.surveyncd.html">autoplot(<i>&lt;surveyncd_decomp&gt;</i>)</a></code> <code><a href="autoplot.surveyncd.html">autoplot(<i>&lt;surveyncd_margins&gt;</i>)</a></code>
 
         </dt>
         <dd>Plot SurveyNCD results with ggplot2</dd>
       </dl></div><div class="section level2">
-      <h2 id="example-data">Example data<a class="anchor" aria-label="anchor" href="#example-data"></a></h2>
+      <h2 id="datasets">Datasets<a class="anchor" aria-label="anchor" href="#datasets"></a></h2>
 
 
 
@@ -217,6 +252,13 @@
 
         </dt>
         <dd>Simulated child anthropometry (DHS-style)</dd>
+
+        <dt>
+
+          <code><a href="nhanes_ncd.html">nhanes_ncd</a></code>
+
+        </dt>
+        <dd>U.S. NHANES 2017-2018 adult chronic condition survey extract</dd>
       </dl></div><div class="section level2">
       <h2 id="experimental">Experimental<a class="anchor" aria-label="anchor" href="#experimental"></a></h2>
 

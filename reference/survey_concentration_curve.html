@@ -19,7 +19,7 @@ twice the area under the curve."><meta property="og:image" content="https://gith
 
     <a class="navbar-brand me-2" href="../index.html">SurveyNCD</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,7 +33,7 @@ twice the area under the curve."><meta property="og:image" content="https://gith
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/calculating-health-inequality.html">Calculating Health Inequality in Complex Surveys</a></li>
     <li><a class="dropdown-item" href="../articles/full-workflow.html">A complete analysis with SurveyNCD</a></li>
     <li><a class="dropdown-item" href="../articles/mapping-survey-indicators.html">Geospatial Mapping of Health Inequalities</a></li>
-    <li><a class="dropdown-item" href="../articles/real-data-nhanes.html">Real data: high cholesterol in NHANES 2009-2010</a></li>
+    <li><a class="dropdown-item" href="../articles/real-data-nhanes.html">Real data: multimorbidity and health inequality in NHANES 2017-2018</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -71,7 +71,9 @@ twice the area under the curve.</p>
 
 
 <dl><dt id="arg-design">design<a class="anchor" aria-label="anchor" href="#arg-design"></a></dt>
-<dd><p>A survey design object (<span class="pkg">survey</span> or <span class="pkg">srvyr</span>).</p></dd>
+<dd><p>A survey design object (<code>survey.design</code> or <code>svyrep.design</code>,
+including <code><a href="design_helpers.html">dhs_design()</a></code>, <code><a href="design_helpers.html">steps_design()</a></code>, <code><a href="https://rdrr.io/pkg/survey/man/svydesign.html" class="external-link">survey::svydesign()</a></code>,
+<code><a href="https://rdrr.io/pkg/survey/man/svrepdesign.html" class="external-link">survey::svrepdesign()</a></code> and <span class="pkg">srvyr</span> designs).</p></dd>
 
 
 <dt id="arg-outcome">outcome<a class="anchor" aria-label="anchor" href="#arg-outcome"></a></dt>

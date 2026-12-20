@@ -1,5 +1,84 @@
 # Changelog
 
+## SurveyNCD 0.4.0
+
+CRAN release: 2026-12-14
+
+### New features
+
+- **[`survey_concentration_diff()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_concentration_diff.md)**:
+  correlated-domain hypothesis test and design-*t* confidence intervals
+  for comparing concentration indices across subpopulations (`by`) or
+  between two outcomes (`outcome2`) on the same survey sample,
+  accounting for cross-domain covariance via stacked Deville influence
+  functions.
+- **[`survey_adjusted_prevalence()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_adjusted_prevalence.md)**
+  and **`autoplot()`** method: complex-survey multivariable predictive
+  margins following Graubard and Korn (1999) and Bieler et al. (2010),
+  reporting confounder-adjusted prevalences, adjusted prevalence
+  differences (`aPD`), and adjusted prevalence ratios (`aPR`) with joint
+  Taylor influence-function SEs.
+- **Design-based $`O/E`$ inference in
+  [`mm_patterns()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/mm_patterns.md)**:
+  returns log-scale delta-method `oe_se`, `oe_lower`, `oe_upper`, and
+  two-sided `oe_p` testing co-occurrence departure from independence
+  under full PSU/stratum clustering.
+- **[`survey_diagnostics()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_diagnostics.md)**:
+  complex-design audit computing Kish’s Unequal Weighting Effect
+  (`uwe`), weight dispersion, lonely-PSU strata, effective sample sizes
+  (`n_eff`), and NCHS Parker et al. (2017) Data Presentation Standards
+  cell-reliability flags.
+- **[`who_anthro_ciaf()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/who_anthro_ciaf.md)**
+  and MICS / `haven_labelled` hardening: adds the Svedberg (2000) /
+  Nandy et al. (2005) Composite Index of Anthropometric Failure (`ciaf`,
+  `maf`, and mutually exclusive `ciaf_group`); adds `flag` and MICS
+  sentinel (`99.9`, `99.96`–`99.99`) support to
+  [`who_anthro_score()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/who_anthro_score.md);
+  strips `haven_labelled` Stata/SPSS attributes cleanly in
+  [`recode_binary()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/recode_binary.md),
+  [`who_anthro_score()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/who_anthro_score.md),
+  and design constructors.
+
+## SurveyNCD 0.3.0
+
+### New features
+
+- **[`survey_concentration_index()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_concentration_index.md)**:
+  now defaults to `se_method = "linearized"`, computing design-based
+  standard errors from the tie-aware influence function (Deville 1999;
+  Kakwani et al. 1997) via
+  [`survey::svymean()`](https://rdrr.io/pkg/survey/man/surveysummary.html)
+  so uncertainty from the estimated outcome mean and cumulative-weight
+  ranks is propagated alongside stratification and clustering. The
+  convenient-regression variance remains available via
+  `se_method = "fixed"`.
+- **Replicate-weight and calibrated designs**:
+  [`survey_concentration_index()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_concentration_index.md)
+  and
+  [`survey_slope_index()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_slope_index.md)
+  now accept `svyrep.design` objects (bootstrap, BRR, jackknife) and
+  calibrated/post-stratified `survey.design` objects cleanly.
+- **[`survey_concentration_decomposition()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_concentration_decomposition.md)**
+  and **`autoplot()`** method: design-based Wagstaff-van
+  Doorslaer-Watanabe (2003) factor decomposition for standard,
+  generalized, Erreygers and Wagstaff concentration indices, with joint
+  influence-function standard errors and factor confidence intervals.
+- **Finite design degrees of freedom**:
+  [`survey_concentration_index()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_concentration_index.md),
+  [`survey_concentration_decomposition()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_concentration_decomposition.md),
+  [`survey_slope_index()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_slope_index.md)
+  and
+  [`mm_standardize()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/mm_standardize.md)
+  now use Student’s *t* critical values and p-values with
+  `survey::degf(design)` when finite and positive, improving small-PSU
+  interval coverage.
+- **Real public-domain dataset `nhanes_ncd`**: 5,569 adults aged 20+
+  from the U.S. CDC NHANES 2017-2018 cycle with masked strata, PSUs,
+  interview/exam weights, poverty-income ratio (`pir`, top-coded at
+  5.00), BMI and eight raw self-reported chronic conditions
+  (`1`/`2`/`3`/`9` codes), plus expanded
+  [`vignette("real-data-nhanes")`](https://github.com/StatAid-Research-Lab/SurveyNCD/articles/real-data-nhanes.md).
+
 ## SurveyNCD 0.2.0
 
 CRAN release: 2026-11-03

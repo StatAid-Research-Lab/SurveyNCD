@@ -105,9 +105,9 @@ stunting_inequality <- svy_design %>%
 
 print(stunting_inequality)
 #> # A tibble: 1 × 8
-#>   Concentration_Index Standard_Error Lower_CI Upper_CI     p_value Outcome_Mean
-#>                 <dbl>          <dbl>    <dbl>    <dbl>       <dbl>        <dbl>
-#> 1              -0.355         0.0711   -0.494   -0.215 0.000000606        0.645
+#>   Concentration_Index Standard_Error Lower_CI Upper_CI p_value Outcome_Mean
+#>                 <dbl>          <dbl>    <dbl>    <dbl>   <dbl>        <dbl>
+#> 1              -0.355          0.324   -0.989    0.280   0.273        0.645
 #> # ℹ 2 more variables: n <int>, Type <chr>
 ```
 

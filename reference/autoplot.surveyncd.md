@@ -4,7 +4,8 @@
 [`survey_prevalence()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_prevalence.md),
 [`mm_prevalence()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/mm_prevalence.md),
 [`survey_concentration_index()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_concentration_index.md),
-[`survey_concentration_curve()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_concentration_curve.md)
+[`survey_concentration_curve()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_concentration_curve.md),
+[`survey_concentration_decomposition()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/survey_concentration_decomposition.md)
 and
 [`mm_patterns()`](https://github.com/StatAid-Research-Lab/SurveyNCD/reference/mm_patterns.md).
 Each returns a `ggplot` object that can be modified with the usual
@@ -26,6 +27,12 @@ autoplot(object, ...)
 autoplot(object, ...)
 
 # S3 method for class 'surveyncd_patterns'
+autoplot(object, ...)
+
+# S3 method for class 'surveyncd_decomp'
+autoplot(object, ...)
+
+# S3 method for class 'surveyncd_margins'
 autoplot(object, ...)
 ```
 

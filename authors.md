@@ -14,13 +14,13 @@ Source:
 [`DESCRIPTION`](https://github.com/StatAid-Research-Lab/SurveyNCD/blob/master/DESCRIPTION)
 
 Mia S (2026). *SurveyNCD: Survey-Weighted Analysis of Self-Reported
-Health Indicators*. R package version 0.2.0,
+Health Indicators*. R package version 0.4.0,
 <https://github.com/StatAid-Research-Lab/SurveyNCD>.
 
     @Manual{,
       title = {SurveyNCD: Survey-Weighted Analysis of Self-Reported Health Indicators},
       author = {Sujon Mia},
       year = {2026},
-      note = {R package version 0.2.0},
+      note = {R package version 0.4.0},
       url = {https://github.com/StatAid-Research-Lab/SurveyNCD},
     }

@@ -163,15 +163,15 @@ std
 mm_standardize(des, c("mm_multimorbid", "htn"), age_group = "age_group",
                standard = std, by = "residence")
 #>        indicator residence    n     crude standardized         se      lower
-#> 1 mm_multimorbid     Rural 1038 0.0929500    0.1271317 0.02377428 0.08053502
-#> 2 mm_multimorbid     Urban 1016 0.1010242    0.1239801 0.02019656 0.08439560
-#> 3            htn     Rural 1157 0.1634031    0.1962542 0.01838464 0.16022097
-#> 4            htn     Urban 1151 0.1857694    0.2224265 0.01780756 0.18752427
+#> 1 mm_multimorbid     Rural 1038 0.0929500    0.1271317 0.02377428 0.07946719
+#> 2 mm_multimorbid     Urban 1016 0.1010242    0.1239801 0.02019656 0.08348847
+#> 3            htn     Rural 1157 0.1634031    0.1962542 0.01838464 0.15939522
+#> 4            htn     Urban 1151 0.1857694    0.2224265 0.01780756 0.18672444
 #>       upper
-#> 1 0.1737285
-#> 2 0.1635647
-#> 3 0.2322874
-#> 4 0.2573286
+#> 1 0.1747963
+#> 2 0.1644718
+#> 3 0.2331132
+#> 4 0.2581285
 ```
 
 ### Which conditions occur together?
@@ -189,15 +189,15 @@ pairs
 #> 6    arth + dep 2293 0.008237638 0.003105272 0.003894922 0.01733807 0.006742661
 #> 7     dm + arth 2294 0.007982728 0.002086038 0.004751141 0.01338279 0.007431767
 #> 8 arth + asthma 2350 0.006465750 0.001913627 0.003592820 0.01160920 0.004058704
-#>    oe_ratio
-#> 1 2.4103189
-#> 2 1.5844690
-#> 3 1.6941275
-#> 4 0.9801784
-#> 5 1.6890734
-#> 6 1.2217192
-#> 7 1.0741358
-#> 8 1.5930576
+#>    oe_ratio     oe_se  oe_lower oe_upper         oe_p
+#> 1 2.4103189 0.2859501 1.9052293 3.049311 2.888565e-11
+#> 2 1.5844690 0.2148454 1.2110373 2.073051 9.631445e-04
+#> 3 1.6941275 0.3871816 1.0769741 2.664937 2.298285e-02
+#> 4 0.9801784 0.1947779 0.6610593 1.453349 9.199359e-01
+#> 5 1.6890734 0.2911462 1.2002287 2.377021 2.959360e-03
+#> 6 1.2217192 0.3537175 0.6882326 2.168740 4.906208e-01
+#> 7 1.0741358 0.2440673 0.6846298 1.685243 7.535643e-01
+#> 8 1.5930576 0.4193882 0.9453769 2.684466 7.974971e-02
 ggplot2::autoplot(pairs)
 ```
 
@@ -230,7 +230,7 @@ survey_concentration_index(des, outcome = dm, wealth = wealth_score)
 #> # A tibble: 1 × 8
 #>   Concentration_Index Standard_Error Lower_CI Upper_CI      p_value Outcome_Mean
 #>                 <dbl>          <dbl>    <dbl>    <dbl>        <dbl>        <dbl>
-#> 1               0.314         0.0547    0.206    0.421 0.0000000100       0.0714
+#> 1               0.314         0.0493    0.216    0.411      5.02e-9       0.0714
 #> # ℹ 2 more variables: n <int>, Type <chr>
 ```
 
@@ -243,15 +243,15 @@ survey_concentration_index(des, outcome = dm, wealth = wealth_score, type = "err
 #> # A tibble: 1 × 8
 #>   Concentration_Index Standard_Error Lower_CI Upper_CI      p_value Outcome_Mean
 #>                 <dbl>          <dbl>    <dbl>    <dbl>        <dbl>        <dbl>
-#> 1              0.0896         0.0156   0.0590    0.120 0.0000000100       0.0714
+#> 1              0.0896         0.0156   0.0587    0.121 0.0000000869       0.0714
 #> # ℹ 2 more variables: n <int>, Type <chr>
 survey_concentration_index(des, outcome = dep, wealth = wealth_score, type = "erreygers",
                            by = "residence")
 #> # A tibble: 2 × 9
 #>   residence Concentration_Index Standard_Error Lower_CI Upper_CI p_value
 #>   <chr>                   <dbl>          <dbl>    <dbl>    <dbl>   <dbl>
-#> 1 Rural                 -0.0531         0.0196  -0.0914  -0.0148 0.00664
-#> 2 Urban                 -0.0190         0.0189  -0.0560   0.0181 0.316  
+#> 1 Rural                 -0.0531         0.0196  -0.0923  -0.0139 0.00888
+#> 2 Urban                 -0.0190         0.0195  -0.0581   0.0202 0.336  
 #> # ℹ 3 more variables: Outcome_Mean <dbl>, n <int>, Type <chr>
 ```
 
@@ -272,8 +272,8 @@ the diagonal.](full-workflow_files/figure-html/unnamed-chunk-12-1.png)
 ``` r
 
 survey_slope_index(des, dm, wealth_score)
-#>      n       SII  SII_lower SII_upper      RII RII_lower RII_upper
-#> 1 2332 0.1344396 0.08845923   0.18042 7.419404  3.746373  14.69356
+#>      n       SII SII_lower SII_upper      RII RII_lower RII_upper
+#> 1 2332 0.1344396 0.0879382 0.1809411 7.419404  3.717477  14.80777
 ```
 
 ## 5. Child undernutrition from DHS-coded z-scores
@@ -302,7 +302,7 @@ survey_concentration_index(cdes, outcome = stunted, wealth = wealth_score, type 
 #> # A tibble: 1 × 8
 #>   Concentration_Index Standard_Error Lower_CI Upper_CI  p_value Outcome_Mean
 #>                 <dbl>          <dbl>    <dbl>    <dbl>    <dbl>        <dbl>
-#> 1              -0.359         0.0457   -0.449   -0.270 3.91e-15        0.304
+#> 1              -0.359         0.0465   -0.452   -0.267 5.87e-12        0.304
 #> # ℹ 2 more variables: n <int>, Type <chr>
 ```
 

@@ -8,5 +8,5 @@
   SurveyNCD](https://github.com/StatAid-Research-Lab/SurveyNCD/articles/full-workflow.md):
 - [Geospatial Mapping of Health
   Inequalities](https://github.com/StatAid-Research-Lab/SurveyNCD/articles/mapping-survey-indicators.md):
-- [Real data: high cholesterol in NHANES
-  2009-2010](https://github.com/StatAid-Research-Lab/SurveyNCD/articles/real-data-nhanes.md):
+- [Real data: multimorbidity and health inequality in NHANES
+  2017-2018](https://github.com/StatAid-Research-Lab/SurveyNCD/articles/real-data-nhanes.md):
